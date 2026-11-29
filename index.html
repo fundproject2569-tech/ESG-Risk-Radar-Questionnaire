@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a7a3c">
+<title>BAAC ESG DD – แบบสอบถาม 32 ข้อ สำหรับเกษตรกรผู้ปลูกข้าวรายย่อย</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --baac-green: #1a7a3c;
+    --baac-dark: #0d4a24;
+    --baac-light: #e8f5e9;
+    --baac-gold: #c9a227;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Sarabun", "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif;
+    background: #f4f7f5;
+    color: #222;
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--baac-dark), var(--baac-green));
+    color: white;
+    padding: 1.2rem 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    position: relative;
+  }
+  header h1 { font-size: 1.35rem; font-weight: 700; }
+  header p { font-size: .9rem; opacity: .9; margin-top: .3rem; }
+  .lang-switch {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.8rem;
+    display: flex;
+    gap: .35rem;
+    z-index: 100;
+  }
+  .lang-switch button {
+    background: rgba(255,255,255,.25);
+    color: white;
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 6px;
+    padding: .35rem .7rem;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 34px;
+    min-width: 48px;
+    pointer-events: auto;
+  }
+  .lang-switch button.active {
+    background: white;
+    color: var(--baac-dark);
+    border-color: white;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .card {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    margin-bottom: 1.2rem;
+    overflow: hidden;
+  }
+  .card-header {
+    background: var(--baac-light);
+    padding: .75rem 1.1rem;
+    font-weight: 700;
+    color: var(--baac-dark);
+    border-bottom: 2px solid var(--baac-green);
+  }
+  .card-body { padding: 1.1rem; }
+  .farmer-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .8rem;
+  }
+  @media (max-width: 600px) { .farmer-info { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .85rem; font-weight: 600; color: #444; margin-bottom: .25rem; }
+  input[type="text"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: .5rem .7rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: .95rem;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--baac-green); border-color: var(--baac-green); }
+  .indicator {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+  .indicator-header {
+    background: #f8faf9;
+    padding: .7rem 1rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+  }
+  .indicator-header:hover { background: #eef5f0; }
+  .indicator-num {
+    background: var(--baac-green);
+    color: white;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .indicator-title { flex: 1; font-weight: 600; font-size: .95rem; }
+  .score-badge {
+    background: #eee;
+    padding: .2rem .6rem;
+    border-radius: 12px;
+    font-size: .85rem;
+    font-weight: 700;
+    min-width: 48px;
+    text-align: center;
+  }
+  .score-badge.has-score { background: var(--baac-green); color: white; }
+  .indicator-body {
+    display: none;
+    padding: 1rem;
+    border-top: 1px solid #e8e8e8;
+    background: #fafcfa;
+  }
+  .indicator.open .indicator-body { display: block; }
+  .indicator.open .indicator-header { background: #e8f5e9; }
+  .score-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: .55rem;
+    margin: .8rem 0;
+  }
+  .score-opt {
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    padding: .65rem .55rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .15s;
+    background: white;
+  }
+  .score-opt:hover { border-color: var(--baac-green); background: #f0faf2; }
+  .score-opt.selected {
+    border-color: var(--baac-green);
+    background: var(--baac-light);
+    box-shadow: 0 0 0 2px rgba(26,122,60,.25);
+  }
+  .score-opt .val { font-size: 1.25rem; font-weight: 800; color: var(--baac-dark); }
+  .score-opt .desc { font-size: .8rem; color: #444; margin-top: .25rem; line-height: 1.35; }
+  .guidance {
+    font-size: .82rem;
+    color: #555;
+    background: #fffde7;
+    border-left: 3px solid var(--baac-gold);
+    padding: .6rem .8rem;
+    margin-top: .6rem;
+    border-radius: 0 6px 6px 0;
+  }
+  .guidance strong { color: #5d4037; }
+  .double-weight { color: var(--baac-gold); font-size: .75rem; font-weight: 700; }
+  .section-title {
+    background: var(--baac-dark);
+    color: white;
+    padding: .6rem 1rem;
+    font-weight: 700;
+    font-size: 1rem;
+    margin: 1.5rem 0 .8rem;
+    border-radius: 6px;
+  }
+
+  /* ===== Collapsible Results Panel ===== */
+  .results-panel {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: white;
+    border: 2px solid var(--baac-green);
+    border-radius: 10px;
+    margin-bottom: 1.2rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+    overflow: hidden;
+  }
+  .results-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .75rem 1.1rem;
+    background: linear-gradient(135deg, #0d4a24, #1a7a3c);
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 2px solid #0d4a24;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .results-toggle:hover { background: linear-gradient(135deg, #1a7a3c, #2e7d32); }
+  .results-toggle .toggle-left { color: #fff !important; }
+  .results-toggle .mini-score {
+    background: rgba(255,255,255,.2) !important;
+    border: 1px solid rgba(255,255,255,.35) !important;
+    color: #fff !important;
+  }
+  .results-toggle .mini-score strong { color: #fffde7 !important; }
+  .results-toggle .toggle-icon { color: #fff !important; }
+  .results-toggle > span { color: rgba(255,255,255,.9) !important; }
+  .results-toggle .toggle-left {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    color: var(--baac-dark);
+    font-size: .95rem;
+  }
+  .results-toggle .mini-scores {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    font-size: .8rem;
+  }
+  .results-toggle .mini-score {
+    background: white;
+    padding: .15rem .5rem;
+    border-radius: 10px;
+    border: 1px solid #c8e6c9;
+  }
+  .results-toggle .mini-score strong { color: var(--baac-dark); }
+  .toggle-icon {
+    font-size: 1.2rem;
+    transition: transform .25s;
+    color: var(--baac-dark);
+  }
+  .results-panel.collapsed .toggle-icon { transform: rotate(-90deg); }
+  .results-panel.collapsed .results-body { display: none; }
+  .results-body { padding: 1rem; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 1.2rem;
+  }
+  @media (max-width: 800px) { .results-grid { grid-template-columns: 1fr; } }
+  .score-box {
+    text-align: center;
+    padding: .8rem;
+    border-radius: 8px;
+    background: var(--baac-light);
+  }
+  .score-box .big { font-size: 2rem; font-weight: 800; color: var(--baac-dark); }
+  .score-box .label { font-size: .8rem; color: #555; }
+  .cat-scores { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .cat-score {
+    flex: 1;
+    min-width: 90px;
+    text-align: center;
+    padding: .4rem;
+    background: #f5f5f5;
+    border-radius: 6px;
+    font-size: .82rem;
+  }
+  .cat-score strong { display: block; font-size: 1.05rem; color: var(--baac-dark); }
+  .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+  button {
+    padding: .6rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--baac-green); color: white; }
+  .btn-primary:hover { background: var(--baac-dark); }
+  .btn-secondary { background: #e0e0e0; color: #333; }
+  .btn-secondary:hover { background: #ccc; }
+  .btn-print { background: var(--baac-gold); color: #222; }
+  .chart-wrap { position: relative; max-width: 360px; margin: 0 auto; }
+  .notes { font-size: .8rem; color: #666; margin-top: .5rem; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    font-size: .78rem;
+    margin-top: .6rem;
+    justify-content: center;
+  }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .leg-a::before { background: #1a7a3c; }
+  .leg-b::before { background: #1565c0; }
+  .leg-c::before { background: #c62828; }
+
+  /* Matrix */
+  .matrix-section {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 2px dashed #ccc;
+  }
+  .matrix-title {
+    font-weight: 700;
+    color: var(--baac-dark);
+    margin-bottom: .6rem;
+    font-size: 1.05rem;
+  }
+  .matrix-wrap {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .matrix-y-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: .75rem;
+    font-weight: 600;
+    color: #555;
+    text-align: center;
+    margin-right: 4px;
+    align-self: center;
+  }
+  .matrix-grid-outer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 28px repeat(7, 38px);
+    grid-template-rows: repeat(7, 38px) 28px;
+    gap: 1px;
+    background: #bbb;
+    border: 2px solid #555;
+  }
+  .matrix-cell {
+    background: #eee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .7rem;
+    position: relative;
+  }
+  .matrix-cell.axis-y {
+    background: #f5f5f5;
+    font-weight: 700;
+    color: #444;
+    border-right: 1px solid #999;
+  }
+  .matrix-cell.axis-x {
+    background: #f5f5f5;
+    font-weight: 700;
+    color: #444;
+    border-top: 1px solid #999;
+  }
+  .matrix-cell.corner { background: #f5f5f5; }
+  .matrix-cell.low { background: #a5d6a7; }
+  .matrix-cell.med { background: #fff59d; }
+  .matrix-cell.high { background: #ffcc80; }
+  .matrix-cell.vhigh { background: #ef9a9a; }
+  .matrix-cell.farmer-pos {
+    box-shadow: inset 0 0 0 3px #1565c0;
+    z-index: 2;
+  }
+  .matrix-cell.farmer-pos::after {
+    content: "●";
+    color: #0d47a1;
+    font-size: 1.4rem;
+    line-height: 1;
+    text-shadow: 0 0 3px white;
+  }
+  .matrix-x-label {
+    font-size: .75rem;
+    font-weight: 600;
+    color: #555;
+    margin-top: 4px;
+    text-align: center;
+  }
+  .zone-info { flex: 1; min-width: 260px; }
+  .zone-badge {
+    display: inline-block;
+    padding: .35rem 1rem;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 1rem;
+    margin-bottom: .6rem;
+  }
+  .zone-badge.low { background: #a5d6a7; color: #1b5e20; }
+  .zone-badge.med { background: #fff59d; color: #f57f17; }
+  .zone-badge.high { background: #ffcc80; color: #e65100; }
+  .zone-badge.vhigh { background: #ef9a9a; color: #b71c1c; }
+  .risk-detail {
+    background: #fafafa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: .8rem 1rem;
+    font-size: .88rem;
+    margin-bottom: .8rem;
+  }
+  .risk-detail h4 { font-size: .95rem; color: var(--baac-dark); margin-bottom: .4rem; }
+  .risk-detail ul { padding-left: 1.2rem; margin: .3rem 0; }
+  .risk-detail li { margin-bottom: .25rem; }
+  .mitigation-box {
+    background: #e3f2fd;
+    border-left: 4px solid #1565c0;
+    border-radius: 0 8px 8px 0;
+    padding: .8rem 1rem;
+    font-size: .88rem;
+  }
+  .mitigation-box h4 { font-size: .95rem; color: #0d47a1; margin-bottom: .4rem; }
+  .mitigation-box ul { padding-left: 1.2rem; margin: .3rem 0; }
+  .mitigation-box li { margin-bottom: .3rem; }
+  .action-required {
+    background: #fff3e0;
+    border: 1px solid #ffb74d;
+    border-radius: 8px;
+    padding: .7rem 1rem;
+    margin-top: .6rem;
+    font-size: .88rem;
+  }
+  .action-required strong { color: #e65100; }
+  footer {
+    text-align: center;
+    padding: 1.5rem;
+    font-size: .8rem;
+    color: #777;
+  }
+  @media print {
+    .indicator-body { display: block !important; }
+    .results-panel { position: static; }
+    .results-panel.collapsed .results-body { display: block !important; }
+  }
+
+  
+  /* iOS / touch fixes */
+  .indicator-header, .score-opt, .results-toggle, button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(26,122,60,0.25);
+    cursor: pointer;
+  }
+  .score-opt {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .indicator-body {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto;
+  }
+  .indicator {
+    position: relative;
+    z-index: 1;
+  }
+  /* Prevent sticky panel from blocking scrolls/taps on iOS */
+  .results-panel {
+    -webkit-transform: translateZ(0);
+  }
+  .results-panel.collapsed {
+    z-index: 50;
+  }
+  .results-panel:not(.collapsed) {
+    position: relative; /* unstick when open so it doesn't cover questions on small screens */
+    z-index: 40;
+  }
+
+  /* ===== Mobile-friendly ===== */
+  @media (max-width: 700px) {
+    header { padding: 1rem; }
+    header h1 { font-size: 1.1rem; }
+    header p { font-size: .8rem; }
+    .container { padding: .6rem; }
+    .card-body { padding: .85rem; }
+    .farmer-info { grid-template-columns: 1fr; gap: .7rem; }
+    label { font-size: .9rem; }
+    input[type="text"], input[type="date"], select, textarea {
+      font-size: 16px; /* prevents iOS zoom on focus */
+      padding: .65rem .75rem;
+      min-height: 44px;
+    }
+    .score-options {
+      grid-template-columns: 1fr 1fr;
+      gap: .5rem;
+    }
+    .score-opt {
+      padding: .75rem .5rem;
+      min-height: 72px;
+    }
+    .score-opt .val { font-size: 1.35rem; }
+    .score-opt .desc { font-size: .78rem; }
+    .indicator-header { padding: .85rem .9rem; min-height: 48px; }
+    .indicator-title { font-size: .9rem; }
+    .results-toggle { padding: .85rem 1rem; }
+    .results-toggle .mini-scores { gap: .35rem; }
+    .results-toggle .mini-score { font-size: .72rem; padding: .2rem .4rem; }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .5rem;
+    }
+    .btn-row button {
+      width: 100%;
+      min-height: 48px;
+      font-size: .9rem;
+      padding: .7rem .5rem;
+    }
+    .results-grid { grid-template-columns: 1fr; gap: 1rem; }
+    .chart-wrap { max-width: 100%; }
+    .matrix-wrap { flex-direction: column; }
+    .matrix-grid {
+      grid-template-columns: 24px repeat(6, minmax(32px, 1fr));
+      grid-template-rows: repeat(6, minmax(32px, 42px)) 24px;
+    }
+    .zone-info { min-width: 100%; }
+    .section-title { font-size: .9rem; padding: .55rem .8rem; }
+    .guidance { font-size: .8rem; }
+  }
+  @media (max-width: 400px) {
+    .score-options { grid-template-columns: 1fr; }
+    .btn-row { grid-template-columns: 1fr; }
+  }
+  /* Sticky save bar on mobile */
+  .mobile-save-bar {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 100;
+    background: #0d4a24;
+    padding: .65rem .8rem;
+    padding-bottom: calc(.65rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -2px 10px rgba(0,0,0,.2);
+    gap: .5rem;
+  }
+  .mobile-save-bar button {
+    flex: 1;
+    min-height: 46px;
+    border-radius: 8px;
+    font-size: .9rem;
+    font-weight: 700;
+  }
+  @media (max-width: 700px) {
+    .mobile-save-bar { display: flex; }
+    body { padding-bottom: 72px; }
+  }
+
+  /* ===== Questionnaire cards ===== */
+  .q-section { background: var(--baac-green); color:#fff; padding:.45rem .9rem; font-weight:700; font-size:.92rem; margin:1.2rem 0 .6rem; border-radius:6px; }
+  .qcard { border:1px solid #e0e0e0; border-radius:8px; margin-bottom:.7rem; background:#fff; overflow:hidden; }
+  .qcard.answered { border-color:#a5d6a7; }
+  .qcard-head { display:flex; align-items:center; gap:.5rem; padding:.6rem .9rem; background:#f8faf9; }
+  .qcard.answered .qcard-head { background:#e8f5e9; }
+  .qcard-title { flex:1; font-weight:600; font-size:.93rem; }
+  .qcard .score-badge { max-width:45%; white-space:normal; }
+  .q-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:.5rem; padding:.7rem .9rem .3rem; }
+  .q-opt { border:2px solid #ddd; border-radius:8px; padding:.6rem .5rem; text-align:center; cursor:pointer; font-size:.88rem; font-weight:600; color:#333; background:#fff; transition:all .15s; min-height:44px; display:flex; align-items:center; justify-content:center; }
+  .q-opt:hover { border-color: var(--baac-green); background:#f0faf2; }
+  .q-opt.selected { border-color: var(--baac-green); background: var(--baac-green); color:#fff; }
+  .qcard-ind { font-size:.75rem; color:#777; padding:.2rem .9rem .55rem; }
+  .qcard.skipped { opacity:.55; background:#f5f5f5; }
+  .qcard-skip { font-size:.82rem; color:#777; font-style:italic; padding:.5rem .9rem 0; }
+  .ind-chips-wrap { margin-top:.8rem; }
+  .ind-chips-title { font-weight:700; font-size:.85rem; color:var(--baac-dark); margin-bottom:.35rem; }
+  .ind-chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.3rem .5rem; }
+  .ind-chip { display:flex; align-items:center; gap:.35rem; font-size:.78rem; background:#fafcfa; border:1px solid #e8e8e8; border-radius:6px; padding:.25rem .4rem; }
+  .ind-chip-n { font-weight:800; color:var(--baac-dark); min-width:1.2rem; }
+  .ind-chip-name { flex:1; }
+  .ind-chip .score-badge { min-width:40px; font-size:.75rem; padding:.1rem .4rem; }
+  @media print { .q-opt:not(.selected) { display:none; } .qcard.skipped { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="lang-switch">
+    <button type="button" onclick="setLang('th')" id="btn-th" class="active">ไทย</button>
+    <button type="button" onclick="setLang('en')" id="btn-en">EN</button>
+    <button type="button" onclick="setLang('de')" id="btn-de">DE</button>
+  </div>
+  <h1 id="mainTitle">ธ.ก.ส. · แบบประเมิน ESG Due Diligence (ฉบับแบบสอบถาม 32 ข้อ)</h1>
+  <p id="mainSubtitle">กลุ่มเป้าหมาย: เกษตรกรผู้ปลูกข้าว | รายย่อย (S1) · คะแนน 0 / 0.25 / 0.5 / 0.75 / 1.0 · ภาคเกษตร</p>
+</header>
+
+<div id="openTip" style="background:#fff3e0;border-bottom:2px solid #ffb74d;padding:.75rem 1rem;font-size:.88rem;color:#e65100;">
+  <strong>📱 วิธีเปิดบนมือถือให้ใช้งานได้ครบ</strong><br>
+  • <strong>อย่าเปิดจากแอปเมลโดยตรง</strong> (ปุ่มและคำนวณจะไม่ทำงาน)<br>
+  • <strong>iPhone:</strong> บันทึกไฟล์ลงแอป <strong>Files / ไฟล์</strong> → กดไฟล์ → แชร์ → <strong>เปิดใน Safari</strong><br>
+  • <strong>Android:</strong> ดาวน์โหลดไฟล์ → เปิดด้วย <strong>Chrome</strong><br>
+  • วิธีดีที่สุด: อัปโหลดไฟล์ขึ้นเว็บ (ลิงก์ https) แล้วเปิดจากเบราว์เซอร์
+</div>
+
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">ข้อมูลเกษตรกร / เจ้าหน้าที่</div>
+    <div class="card-body">
+
+      <!-- ===== Client No. Load / Save ===== -->
+      <div style="background:#e3f2fd; border:2px solid #1565c0; border-radius:10px; padding:1rem; margin-bottom:1.2rem;">
+        <div style="font-weight:700; color:#0d47a1; margin-bottom:.6rem; font-size:1rem;">
+          🔑 โหลด / บันทึกข้อมูลด้วย CIF
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:.6rem; align-items:center;">
+          <input type="text" id="cifInput" placeholder="กรอก CIF" 
+                 style="flex:1; min-width:180px; padding:.6rem .8rem; border:2px solid #90caf9; border-radius:8px; font-size:1rem; font-weight:600;">
+          <button type="button" onclick="loadByCIF()" 
+                  style="background:#1565c0; color:white; border:none; padding:.65rem 1.2rem; border-radius:8px; font-weight:700; cursor:pointer; min-height:44px;">
+            โหลดข้อมูล
+          </button>
+          <button type="button" onclick="saveByCIF()" 
+                  style="background:#2e7d32; color:white; border:none; padding:.65rem 1.2rem; border-radius:8px; font-weight:700; cursor:pointer; min-height:44px;">
+            บันทึกข้อมูล
+          </button>
+        </div>
+        <div id="cifStatus" style="margin-top:.55rem; font-size:.88rem; color:#333; min-height:1.3em;"></div>
+        <p style="margin:.5rem 0 0; font-size:.8rem; color:#555;">
+          • ครั้งแรก: กรอก CIF แล้วกรอกข้อมูล → กด <strong>บันทึกข้อมูล</strong><br>
+          • ครั้งต่อไป: กรอก CIF แล้วกด <strong>โหลดข้อมูล</strong><br>
+          • รองรับการใช้งานหลายเครื่องพร้อมกัน (ใช้เวลาวินาทีในการแยกแยะ)
+        </p>
+      </div>
+      <!-- ===== End Client No. ===== -->
+
+      <div class="farmer-info">
+        <div>
+          <label>จังหวัด / อำเภอ</label>
+          <input type="text" id="location" placeholder="จังหวัด อำเภอ">
+        </div>
+        <div>
+          <label>วันที่ประเมิน</label>
+          <input type="date" id="assessDate">
+        </div>
+        <div>
+          <label>ประเภทพืช / กิจกรรมเกษตร (Industry)</label>
+          <select id="agriType" onchange="syncSectorFromAgri()">
+            <optgroup label="—— ข้าว ——">
+              <option value="rice_central">ข้าวนาปี/นาปรัง – ภาคกลาง (ค่าเริ่มต้น)</option>
+              <option value="rice_high">ข้าว – พื้นที่เสี่ยงสูง (น้ำท่วม/แล้งบ่อย)</option>
+              <option value="rice_med">ข้าว – พื้นที่เสี่ยงปานกลาง</option>
+              <option value="rice_low">ข้าว – พื้นที่เสี่ยงต่ำ / ชลประทานดี</option>
+              <option value="rice_northeast">ข้าว – ภาคอีสาน</option>
+              <option value="rice_north">ข้าว – ภาคเหนือ</option>
+              <option value="rice_south">ข้าว – ภาคใต้</option>
+            </optgroup>
+            <optgroup label="—— พืชไร่ / พืชสวน ——">
+              <option value="cassava">มันสำปะหลัง</option>
+              <option value="sugarcane">อ้อย</option>
+              <option value="maize">ข้าวโพด</option>
+              <option value="rubber">ยางพารา</option>
+              <option value="palm">ปาล์มน้ำมัน</option>
+              <option value="fruit">ผลไม้ / พืชสวน</option>
+              <option value="other_crop">พืชไร่ / พืชสวน อื่นๆ</option>
+            </optgroup>
+            <optgroup label="—— ปศุสัตว์ / ประมง / อื่นๆ ——">
+              <option value="livestock">ปศุสัตว์ (ไก่ หมู วัว)</option>
+              <option value="fishery">ประมง / กุ้ง</option>
+              <option value="mixed">เกษตรผสมผสาน</option>
+              <option value="other">อื่นๆ</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label>คะแนนความเสี่ยงภาคเศรษฐกิจ (Sector ESG Score 0–6)</label>
+          <select id="sectorScore" onchange="if(typeof calculate==='function') calculate()">
+            <optgroup label="—— ข้าว (แนะนำ) ——">
+              <option value="5.0" selected>5.0 – ข้าว (ค่าเริ่มต้น) / พื้นที่เสี่ยงสูง</option>
+              <option value="4.5">4.5 – ข้าวภาคกลาง</option>
+              <option value="4.2">4.2 – ข้าวภาคอีสาน / เหนือ</option>
+              <option value="4.0">4.0 – ข้าวพื้นที่เสี่ยงปานกลาง</option>
+              <option value="3.5">3.5 – ข้าวพื้นที่เสี่ยงต่ำ</option>
+            </optgroup>
+            <optgroup label="—— พืชไร่ / พืชสวน ——">
+              <option value="5.2">5.2 – มันสำปะหลัง / อ้อย (เสี่ยงสูง)</option>
+              <option value="4.8">4.8 – พืชไร่ทั่วไป</option>
+              <option value="4.3">4.3 – ยางพารา / ปาล์ม</option>
+              <option value="3.9">3.9 – ผลไม้ / พืชสวน</option>
+            </optgroup>
+            <optgroup label="—— ปศุสัตว์ / ประมง / อื่นๆ ——">
+              <option value="3.8">3.8 – ปศุสัตว์</option>
+              <option value="4.1">4.1 – ประมง / กุ้ง</option>
+              <option value="3.5">3.5 – เกษตรผสมผสาน</option>
+              <option value="3.0">3.0 – อื่นๆ / ความเสี่ยงต่ำ</option>
+            </optgroup>
+            <optgroup label="—— เลือกเอง (0–6) ——">
+              <option value="6.0">6.0 – ความเสี่ยงสูงสุด</option>
+              <option value="5.5">5.5</option>
+              <option value="2.5">2.5</option>
+              <option value="2.0">2.0</option>
+              <option value="1.5">1.5</option>
+              <option value="1.0">1.0 – ความเสี่ยงต่ำมาก</option>
+            </optgroup>
+          </select>
+          <p id="autoNoteP" style="font-size:.78rem; color:#555; margin-top:.25rem;">
+            ระบบจะตั้งค่าให้อัตโนมัติตามประเภทพืช แต่คุณสามารถ<strong>เปลี่ยนเอง</strong>ได้
+          </p>
+        </div>
+        <div style="grid-column: 1 / -1; margin-top: .4rem;">
+          <div id="riskExplainBox" style="display:none; background:#e8f5e9; border:1px solid #a5d6a7; border-radius:8px; padding:.75rem 1rem; font-size:.88rem;">
+            <strong style="color:#1b5e20;">คำอธิบายง่ายๆ ระดับความเสี่ยงของพื้นที่ (เลือกตามที่ตรงกับนาของเกษตรกรมากที่สุด)</strong>
+            <ul style="margin:.45rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>พื้นที่เสี่ยงสูง</strong> — น้ำท่วมบ่อย หรือแล้งบ่อย หรือร้อนจัดจนผลผลิตเสียหายบ่อย (เช่น ทุ่งต่ำน้ำท่วมซ้ำ / นอกเขตชลประทานที่ขาดน้ำบ่อย) → เลือกข้อนี้</li>
+              <li><strong>พื้นที่เสี่ยงปานกลาง</strong> — เคยมีน้ำท่วมหรือแล้งบ้าง แต่ไม่ทุกปี หรือมีชลประทานช่วยได้บางส่วน → เลือกข้อนี้</li>
+              <li><strong>พื้นที่เสี่ยงต่ำ</strong> — น้ำท่วม/แล้งน้อย ดินและน้ำค่อนข้างมั่นคง หรืออยู่ในเขตชลประทานที่ดี → เลือกข้อนี้</li>
+              <li><strong>ข้าวภาคกลาง (ค่าเริ่มต้น)</strong> — ใช้เมื่อไม่แน่ใจ หรือเป็นนาในที่ราบภาคกลางทั่วไป</li>
+            </ul>
+            <p style="margin:.4rem 0 0; color:#555; font-size:.82rem;">ถ้าไม่แน่ใจ ให้ถามเกษตรกรว่า “ปีที่ผ่านมา น้ำท่วมหรือแล้งจนเสียหายบ่อยไหม?” แล้วเลือกตามคำตอบ</p>
+          </div>
+        </div>
+        <div style="grid-column: 1 / -1; margin-top: .5rem;">
+          <div id="abbrBox" style="display:none; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:.7rem 1rem; font-size:.84rem;">
+            <strong style="color:#f57f17;">คำย่อที่พบบ่อย (อ่านง่าย)</strong>
+            <ul style="margin:.4rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>TRIS</strong> = ประกันภัยข้าวของเกษตรกร (ช่วยชดเชยเมื่อผลผลิตเสียหายจากภัยธรรมชาติ)</li>
+              <li><strong>NDS</strong> = ประกันภัยพิบัติแห่งชาติ (ความช่วยเหลือจากรัฐเมื่อเกิดภัยพิบัติรุนแรง)</li>
+              <li><strong>AWD</strong> = ทำนาแบบเปียกสลับแห้ง (ขังน้ำสลับปล่อยให้ดินแห้ง เป็นรอบๆ ประหยัดน้ำ ลดก๊าซมีเทน)</li>
+              <li><strong>DSR</strong> = หว่านข้าวแห้ง (หว่านเมล็ดลงดินโดยตรง ไม่ต้องเพาะกล้าและไม่ต้องขังน้ำตอนต้นฤดู)</li>
+              <li><strong>LLL</strong> = ปรับระดับดินด้วยเลเซอร์ (ทำพื้นนาเรียบ น้ำกระจายสม่ำเสมอ)</li>
+              <li><strong>SSNM</strong> = ใส่ปุ๋ยตามค่าดิน (ตรวจดินก่อน แล้วใส่ปุ๋ยเท่าที่จำเป็น)</li>
+              <li><strong>IPM</strong> = จัดการศัตรูพืชแบบผสมผสาน (ใช้วิธีธรรมชาติร่วมด้วย เพื่อลดสารเคมี)</li>
+              <li><strong>CAP</strong> = แผนปฏิบัติการแก้ไข (แผนที่เกษตรกรกับธนาคารตกลงว่าจะปรับปรุงอะไร เมื่อไหร่)</li>
+            </ul>
+          </div>
+        </div>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Collapsible Results Panel ===== -->
+  <div class="results-panel collapsed" id="resultsPanel">
+    <div class="results-toggle" onclick="toggleResults()">
+      <div class="toggle-left">
+        <span class="toggle-icon" id="toggleIcon">▼</span>
+        <span id="resultsTitleSpan">ผลการประเมิน ESG</span>
+        <div class="mini-scores" id="miniScores">
+          <span class="mini-score"><span id="miniDdLbl">ESG DD:</span> <strong id="miniDd">–</strong></span>
+          <span class="mini-score"><span id="miniMatrixLbl">เมทริกซ์:</span> <strong id="miniMatrix">–</strong></span>
+          <span class="mini-score" id="miniZone">–</span>
+        </div>
+      </div>
+      <span id="clickToggleLbl" style="font-size:.8rem;color:#555;">คลิกเพื่อย่อ/ขยาย</span>
+    </div>
+    <div class="results-body" id="resultsBody">
+      <div class="results-grid">
+        <div>
+          <div class="score-box">
+            <div class="big" id="esgDdScore">–</div>
+            <div class="label" id="ddLabel">ESG DD Score (0–6) · 0 = ความเสี่ยงต่ำสุด · 6 = ความเสี่ยงสูงสุด</div>
+          </div>
+          <div class="cat-scores">
+            <div class="cat-score"><strong id="scoreA">–</strong><span id="catA">ก. กายภาพ</span></div>
+            <div class="cat-score"><strong id="scoreB">–</strong><span id="catB">ข. เปลี่ยนผ่าน</span></div>
+            <div class="cat-score"><strong id="scoreC">–</strong><span id="catC">ค. สิ่งแวดล้อม/สังคม</span></div>
+          </div>
+          <div class="ind-chips-wrap">
+            <div class="ind-chips-title" id="indChipsTitle">คะแนนตัวชี้วัด</div>
+            <div class="ind-chips"><div class="ind-chip"><span class="ind-chip-n">1</span><span class="ind-chip-name" id="indName1"></span><span class="score-badge" id="badge1">–</span></div><div class="ind-chip"><span class="ind-chip-n">2</span><span class="ind-chip-name" id="indName2"></span><span class="score-badge" id="badge2">–</span></div><div class="ind-chip"><span class="ind-chip-n">3</span><span class="ind-chip-name" id="indName3"></span><span class="score-badge" id="badge3">–</span></div><div class="ind-chip"><span class="ind-chip-n">4</span><span class="ind-chip-name" id="indName4"></span><span class="score-badge" id="badge4">–</span></div><div class="ind-chip"><span class="ind-chip-n">5</span><span class="ind-chip-name" id="indName5"></span><span class="score-badge" id="badge5">–</span></div><div class="ind-chip"><span class="ind-chip-n">6</span><span class="ind-chip-name" id="indName6"></span><span class="score-badge" id="badge6">–</span></div><div class="ind-chip"><span class="ind-chip-n">7</span><span class="ind-chip-name" id="indName7"></span><span class="score-badge" id="badge7">–</span></div><div class="ind-chip"><span class="ind-chip-n">8</span><span class="ind-chip-name" id="indName8"></span><span class="score-badge" id="badge8">–</span></div><div class="ind-chip"><span class="ind-chip-n">9</span><span class="ind-chip-name" id="indName9"></span><span class="score-badge" id="badge9">–</span></div><div class="ind-chip"><span class="ind-chip-n">10</span><span class="ind-chip-name" id="indName10"></span><span class="score-badge" id="badge10">–</span></div><div class="ind-chip"><span class="ind-chip-n">11</span><span class="ind-chip-name" id="indName11"></span><span class="score-badge" id="badge11">–</span></div><div class="ind-chip"><span class="ind-chip-n">12</span><span class="ind-chip-name" id="indName12"></span><span class="score-badge" id="badge12">–</span></div><div class="ind-chip"><span class="ind-chip-n">13</span><span class="ind-chip-name" id="indName13"></span><span class="score-badge" id="badge13">–</span></div><div class="ind-chip"><span class="ind-chip-n">14</span><span class="ind-chip-name" id="indName14"></span><span class="score-badge" id="badge14">–</span></div></div>
+          </div>
+          <div style="margin-top:.7rem; text-align:center;">
+            <div id="matrixPosLbl" style="font-size:.85rem;color:#555;">ตำแหน่งบนเมทริกซ์ = (Sector Score + ESG DD Score) ÷ 2</div>
+            <div style="font-size:1.6rem;font-weight:800;color:#0d47a1;" id="matrixPosScore">–</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="calculate()">คำนวณคะแนน & อัปเดต Matrix</button>
+            <button class="btn-secondary" onclick="resetForm()">ล้างข้อมูล</button>
+            <button class="btn-print" onclick="window.print()">พิมพ์ / PDF</button>
+            <button class="btn-primary" style="background:#2e7d32;" onclick="exportExcel()">ส่งออก Excel</button>
+            <button class="btn-primary" style="background:#1565c0;" onclick="exportPNG()">ส่งออก PNG</button>
+          </div>
+          <p class="notes">ESG DD Score = 6 − 6 × ค่าเฉลี่ยถ่วงน้ำหนักของคะแนนตัวชี้วัด 14 ข้อ (ตัวชี้วัด 8, 10, 11, 13 น้ำหนัก×2) · ตำแหน่งบนเมทริกซ์ = (Sector Score + ESG DD Score) ÷ 2</p>
+        </div>
+        <div>
+          <div class="chart-wrap">
+            <canvas id="radarChart" width="360" height="360"></canvas>
+          </div>
+          <div class="legend">
+            <span class="leg-a" id="legA">ก. กายภาพ</span>
+            <span class="leg-b" id="legB">ข. เปลี่ยนผ่าน</span>
+            <span class="leg-c" id="legC">ค. สิ่งแวดล้อม/สังคม</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="matrix-section">
+        <div class="matrix-title">เมทริกซ์การตัดสินใจด้าน ESG (ESG Risk Decision Matrix)</div>
+        <div class="matrix-wrap">
+          <div style="display:flex; align-items:stretch;">
+            <div class="matrix-y-label">Sector ESG Score (0–6) →</div>
+            <div class="matrix-grid-outer">
+              <div class="matrix-grid" id="matrixGrid"></div>
+              <div class="matrix-x-label">ESG DD Score (0–6) →</div>
+            </div>
+          </div>
+          <div class="zone-info" id="zoneInfo">
+            <div class="zone-badge low" id="zoneBadge">ยังไม่ประเมิน</div>
+
+            <!-- Exact position on 6×6 matrix -->
+            <div id="matrixPositionBox" style="background:#f5f5f5; border:1px solid #ddd; border-radius:8px; padding:.7rem 1rem; margin-bottom:.7rem; font-size:.88rem;">
+              <div id="matrixPosTitle" style="font-weight:700; color:#333; margin-bottom:.35rem;">ตำแหน่งบนเมทริกซ์ (0–6)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1rem;">
+                <div><span id="posSectorLbl">Sector Score (แกน Y):</span> <strong id="posSector">–</strong></div>
+                <div><span id="posDdLbl">ESG DD Score (แกน X):</span> <strong id="posDd">–</strong></div>
+              </div>
+              <div style="margin-top:.4rem;"><span id="posMatrixLbl">ตำแหน่งบนเมทริกซ์ (ค่าเฉลี่ย):</span> <strong id="posMatrix">–</strong></div>
+              <div style="margin-top:.4rem; color:#555;">
+                <span id="coordLabel">พิกัดโดยประมาณ:</span> (<span id="posCoordX">–</span> , <span id="posCoordY">–</span>)<span id="gridLbl"> บนตาราง 6×6</span>
+              </div>
+              <div style="margin-top:.35rem; font-size:.8rem; color:#666;">
+                <span id="blueDotLabel">จุดสีน้ำเงินบนตาราง = ตำแหน่งของเกษตรกรรายนี้</span>
+              </div>
+            </div>
+
+            <div class="risk-detail" id="riskDetail">
+              <h4>รายละเอียดความเสี่ยง</h4>
+              <p>กรุณาตอบคำถาม แล้วกดคำนวณ</p>
+            </div>
+            <div class="mitigation-box" id="mitigationBox">
+              <h4>มาตรการลดความเสี่ยง / การสนับสนุนลูกค้า (ภาคเกษตร)</h4>
+              <p>ผลจะแสดงหลังการคำนวณ</p>
+            </div>
+            <div class="action-required" id="actionBox" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Questions (MS Forms) ========== -->
+  <div class="section-title" id="qMainTitle">แบบสอบถาม ESG DD – เกษตรกรผู้ปลูกข้าว (32 ข้อ)</div>
+  <p id="qIntro" style="font-size:.9rem;margin:0 0 .3rem;"></p>
+  <p id="qRule" style="font-size:.8rem;color:#555;margin:0 0 .3rem;"></p>
+  <p style="font-size:.85rem;font-weight:700;color:var(--baac-dark);margin:0 0 .6rem;" id="qProgress"></p>
+  <div id="questionList"></div>
+
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="card-header" id="notesHeader">หมายเหตุ / หลักฐานประกอบ (สำหรับเจ้าหน้าที่)</div>
+    <div class="card-body">
+      <textarea id="notes" rows="4" placeholder="บันทึกหลักฐาน เช่น ภาพถ่าย, ใบเสร็จ, เอกสารประกัน, ใบรับรอง ฯลฯ"></textarea>
+      <p class="notes" id="notesFoot" style="margin-top:.6rem;">
+        คะแนนที่ใช้: <strong>0 / 0.25 / 0.5 / 0.75 / 1.0</strong> (ตามแนวทางการให้คะแนน – 0 = ไม่มีมาตรการ) · 
+        เน้นภาคเกษตร (ข้าว) · อ้างอิงเอกสารแนวทางการให้คะแนนเฉพาะประเภทลูกค้า
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<footer id="footerTxt">
+  ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.) · แบบประเมิน ESG DD V3 สำหรับเกษตรกรผู้ปลูกข้าวรายย่อย<br>
+  คะแนน 0 / 0.25 / 0.5 / 0.75 / 1.0 · ภาคเกษตร (ข้าว S1) · อ้างอิงแนวทางการให้คะแนนเฉพาะประเภทลูกค้า + คู่มือ ESG Risk Radar ธ.ก.ส. (ร่าง)
+</footer>
+
+<script>
+const scores = {};
+const doubleWeight = new Set([8, 10, 11, 13]);
+
+// ========== SUPABASE CIF STORAGE ==========
+const SUPABASE_URL = 'https://mznblculkciycwlgpedy.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_m4MA3ZdyX_ltluRDRpOC-g_VYAiHumu';
+let supabaseClient = null;
+
+function initSupabase() {
+  if (supabaseClient) return supabaseClient;
+  try {
+    if (typeof supabase === 'undefined' || !supabase.createClient) return null;
+    supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    return supabaseClient;
+  } catch (e) {
+    console.error('Supabase init failed:', e);
+    return null;
+  }
+}
+
+function setCifStatus(msg, isError = false) {
+  const el = document.getElementById('cifStatus');
+  if (!el) return;
+  el.innerHTML = msg;
+  el.style.color = isError ? '#c62828' : '#1a7a3c';
+}
+
+function getCurrentFormData() {
+  return {
+    cif: '',
+    location: document.getElementById('location')?.value || null,
+    area_rai: document.getElementById('area')?.value ? parseFloat(document.getElementById('area').value) : null,
+    assess_date: document.getElementById('assessDate')?.value || null,
+    officer_name: document.getElementById('officerName')?.value || null,
+    agri_type: document.getElementById('agriType')?.value || null,
+    sector_score: parseFloat(document.getElementById('sectorScore')?.value) || null,
+    scores: scores,
+    answers: Object.assign({}, answers),
+    notes: document.getElementById('notes')?.value || null,
+    phone: document.getElementById('phone')?.value || null,
+    id_number: document.getElementById('idNumber')?.value || null,
+    farmer_name: document.getElementById('farmerName')?.value || null,
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function saveByCIF() {
+  if (!supabaseClient) initSupabase();
+  if (!supabaseClient) {
+    setCifStatus('❌ ระบบบันทึกยังไม่พร้อม (Supabase ไม่โหลด) — ลองรีเฟรชหน้า', true);
+    return;
+  }
+  const key = (document.getElementById('cifInput').value || '').trim();
+  if (!key) {
+    setCifStatus('กรุณากรอก CIF หรือเลขบัตรประชาชนก่อนบันทึก', true);
+    return;
+  }
+  setCifStatus('กำลังบันทึก...');
+  try {
+    const data = getCurrentFormData();
+    data.cif = key;
+    const { error } = await supabaseClient.from('esg_assessments').upsert(data, { onConflict: 'cif' });
+    if (error) throw error;
+    setCifStatus('✅ บันทึกสำเร็จ สำหรับ: ' + key + ' (' + new Date().toLocaleString('th-TH') + ')');
+  } catch (err) {
+    console.error(err);
+    let msg = '❌ บันทึกไม่สำเร็จ: ' + (err.message || err);
+    if (err.message && err.message.includes('permission denied')) {
+      msg += '<br><small>ต้องเปิด RLS Policy ใน Supabase</small>';
+    }
+    setCifStatus(msg, true);
+  }
+}
+
+async function loadByCIF() {
+  if (!supabaseClient) initSupabase();
+  if (!supabaseClient) {
+    setCifStatus('❌ ระบบโหลดยังไม่พร้อม (Supabase ไม่โหลด) — ลองรีเฟรชหน้า', true);
+    return;
+  }
+  const key = (document.getElementById('cifInput').value || '').trim();
+  if (!key) {
+    setCifStatus('กรุณากรอก CIF หรือเลขบัตรประชาชนที่ต้องการโหลด', true);
+    return;
+  }
+  setCifStatus('กำลังโหลดข้อมูล...');
+  try {
+    // Try CIF first, then ID number
+    let { data, error } = await supabaseClient.from('esg_assessments').select('*').eq('cif', key).single();
+    if (error && error.code === 'PGRST116') {
+      const res2 = await supabaseClient.from('esg_assessments').select('*').eq('id_number', key).single();
+      data = res2.data;
+      error = res2.error;
+    }
+    if (error) {
+      if (error.code === 'PGRST116') {
+        setCifStatus('ไม่พบข้อมูลสำหรับ CIF หรือเลขบัตรนี้ — สามารถกรอกใหม่แล้วกดบันทึกได้', true);
+      } else {
+        throw error;
+      }
+      return;
+    }
+    document.getElementById('cifInput').value = data.cif || '';
+    if (document.getElementById('phone')) document.getElementById('phone').value = data.phone || '';
+    if (document.getElementById('idNumber')) document.getElementById('idNumber').value = data.id_number || '';
+    if (document.getElementById('farmerName')) document.getElementById('farmerName').value = data.farmer_name || '';
+    if (document.getElementById('location')) document.getElementById('location').value = data.location || '';
+    if (document.getElementById('area')) document.getElementById('area').value = data.area_rai != null ? data.area_rai : '';
+    if (typeof updateHectare === 'function') updateHectare();
+    document.getElementById('assessDate').value = data.assess_date || '';
+    if (document.getElementById('officerName')) document.getElementById('officerName').value = data.officer_name || '';
+    if (data.agri_type) document.getElementById('agriType').value = data.agri_type;
+    if (data.sector_score != null) {
+      const secSel = document.getElementById('sectorScore');
+      const val = String(data.sector_score);
+      if (Array.from(secSel.options).some(o => o.value === val)) secSel.value = val;
+      else {
+        const rounded = Number(data.sector_score).toFixed(1);
+        if (Array.from(secSel.options).some(o => o.value === rounded)) secSel.value = rounded;
+      }
+    }
+    if (document.getElementById('notes')) document.getElementById('notes').value = data.notes || '';
+    // Restore answers
+    if (data.answers && typeof answers !== 'undefined') {
+      for (let k in answers) delete answers[k];
+      Object.assign(answers, data.answers);
+      if (typeof renderQuestions === 'function') renderQuestions();
+    }
+    if (typeof calculate === 'function') calculate();
+    const updated = data.updated_at ? new Date(data.updated_at).toLocaleString('th-TH') : '';
+    setCifStatus('✅ โหลดข้อมูลสำเร็จ (บันทึกล่าสุด: ' + updated + ')');
+  } catch (err) {
+    console.error(err);
+    setCifStatus('❌ โหลดไม่สำเร็จ: ' + (err.message || err), true);
+  }
+}
+// ========== END SUPABASE ==========
+const labels = [
+  '1.ที่ตั้ง', '2.น้ำ', '3.พลังงาน', '4.ห่วงโซ่', '5.ข้อมูล', '6.ประกัน',
+  '7.GHG', '8.พลังงานหมุน', '9.ทรัพยากร', '10.ผลิตภัณฑ์',
+  '11.มลพิษ', '12.ที่ดิน', '13.ชีวภาพ', '14.แรงงาน'
+];
+const colors = [
+  '#1a7a3c','#1a7a3c','#1a7a3c','#1a7a3c','#1a7a3c','#1a7a3c',
+  '#1565c0','#1565c0','#1565c0','#1565c0',
+  '#c62828','#c62828','#c62828','#c62828'
+];
+let radarChart = null;
+
+const zoneContent = {
+  low: {
+    name: 'โซนความเสี่ยงต่ำ (LOW)',
+    cls: 'low',
+    risk: `<h4>รายละเอียดความเสี่ยง – โซนต่ำ</h4>
+      <ul>
+        <li>เกษตรกรมีมาตรการปรับตัวดีในหลายด้านเมื่อเทียบกับความเสี่ยงของภาคเศรษฐกิจ</li>
+        <li>ผลกระทบจากภัยธรรมชาติและความเสี่ยงเปลี่ยนผ่านอยู่ในระดับที่ยอมรับได้</li>
+        <li>ความเสี่ยงด้านสินเชื่อจากปัจจัย ESG อยู่ในระดับต่ำ</li>
+      </ul>`,
+    mitigation: `<h4>สิ่งที่เกษตรกรทำได้ (ง่าย → ยากขึ้น)</h4>
+      <ul>
+        <li><strong>ง่าย:</strong> ฟังข่าวอากาศ/เข้าร่วมกลุ่มไลน์แจ้งเตือนของหมู่บ้านหรือ ธ.ก.ส.</li>
+        <li><strong>ง่าย:</strong> จดบันทึกการใช้ปุ๋ยและสารเคมีไว้ในสมุดทำนา</li>
+        <li><strong>ปานกลาง:</strong> ใช้พันธุ์ข้าวอายุสั้นในฤดูที่เสี่ยงน้ำท่วมหรือแล้ง</li>
+        <li><strong>ปานกลาง:</strong> ไม่เผาตอซัง/ฟาง — ไถกลบหรือหมักทำปุ๋ยแทน</li>
+        <li><strong>เพิ่มเติม:</strong> พิจารณาสมัครประกันข้าว TRIS (ประกันภัยข้าว) (ประกันภัยข้าวจากธนาคารเพื่อการเกษตรฯ / กรมการข้าว) หรือใบรับรองข้าวยั่งยืน SRP/TAS (มาตรฐานข้าวที่ยั่งยืน/มาตรฐานสินค้าเกษตร) เพื่อขายได้ราคาดีขึ้น</li>
+      </ul>
+      <p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>ธนาคาร:</strong> ดำเนินการสินเชื่อมาตรฐาน · ให้ข้อมูลมาตรการปรับตัวและผลิตภัณฑ์การเงินเพื่อการเปลี่ยนผ่าน</p>`,
+    action: null
+  },
+  med: {
+    name: 'โซนความเสี่ยงปานกลาง (MEDIUM)',
+    cls: 'med',
+    risk: `<h4>รายละเอียดความเสี่ยง – โซนปานกลาง</h4>
+      <ul>
+        <li>มีมาตรการปรับตัวบางส่วน แต่ยังมีช่องว่าง</li>
+        <li>อาจได้รับผลกระทบจากภัยแล้ง น้ำท่วม หรือต้นทุนที่สูงขึ้น</li>
+        <li>ควรมีการติดตามและสนับสนุนการปรับตัวเพิ่มเติม</li>
+      </ul>`,
+    mitigation: `<h4>สิ่งที่เกษตรกรทำได้ (ง่าย → ยากขึ้น)</h4>
+      <ul>
+        <li><strong>ง่าย:</strong> สมัครประกันข้าว TRIS (ประกันภัยข้าว) (ประกันภัยข้าวจากธนาคารเพื่อการเกษตรฯ / กรมการข้าว) (ชั้น 1 หรือ 2) ร่วมกับสิทธิ์ NDS (ประกันภัยพิบัติแห่งชาติ – กรณีภัยพิบัติร้ายแรง)</li>
+        <li><strong>ง่าย:</strong> หยุดเผาตอซัง/ฟาง — ใช้บริการรถเก็บฟางหรือไถกลบ</li>
+        <li><strong>ปานกลาง:</strong> ทำนาแบบเปียกสลับแห้ง AWD (Alternating Wetting and Drying – ขังน้ำสลับปล่อยให้ดินแห้งเป็นรอบ) แทนการขังน้ำตลอดฤดู เพื่อประหยัดน้ำและลดก๊าซมีเทน</li>
+        <li><strong>ปานกลาง:</strong> ใช้สารเคมีที่ขึ้นทะเบียนถูกต้อง + ลดปริมาณด้วยวิธีผสมผสาน IPM (Integrated Pest Management – ลดสารเคมี ใช้วิธีธรรมชาติร่วมด้วย)</li>
+        <li><strong>ยากขึ้น:</strong> ปรับระดับดินด้วยเลเซอร์ LLL (Laser Land Leveling – ทำผิวดินเรียบสม่ำเสมอ) หรือหว่านแห้ง DSR (Direct Seeded Rice – หว่านเมล็ดลงดินแห้ง ไม่ต้องเพาะกล้า) เพื่อใช้น้ำน้อยลง</li>
+        <li><strong>ยากขึ้น:</strong> ตรวจดินและใส่ปุ๋ยตามค่าวิเคราะห์ดิน SSNM (Site-Specific Nutrient Management)</li>
+      </ul>
+      <p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>ธนาคาร:</strong> จัดทำแผน CAP (Corrective Action Plan – แผนปฏิบัติการแก้ไข) ร่วมกับลูกค้า · ติดตามความก้าวหน้า · แนะนำสินเชื่อเพื่อการปรับตัว (น้ำ/โซลาร์/ประกัน)</p>`,
+    action: `<strong>การดำเนินการที่แนะนำ:</strong> จัดทำแผน CAP (Corrective Action Plan – แผนปฏิบัติการแก้ไข) · เกษตรกรเริ่มจากข้อที่ง่าย (ประกัน + ไม่เผา) ก่อน แล้วค่อยทำ AWD/ลดสารเคมี`
+  },
+  high: {
+    name: 'โซนความเสี่ยงสูง (HIGH)',
+    cls: 'high',
+    risk: `<h4>รายละเอียดความเสี่ยง – โซนสูง</h4>
+      <ul>
+        <li>มาตรการปรับตัวยังน้อย หรืออยู่ในพื้นที่/ภาคที่มีความเสี่ยงสูง</li>
+        <li>มีความเสี่ยงสูงที่จะได้รับผลกระทบรุนแรงจากปัจจัย ESG</li>
+        <li>อาจกระทบความสามารถในการชำระหนี้หากไม่มีการปรับปรุง</li>
+      </ul>`,
+    mitigation: `<h4>สิ่งที่เกษตรกรทำได้ (ง่าย → ยากขึ้น) — ควรทำเป็นแผน CAP (Corrective Action Plan – แผนปฏิบัติการแก้ไข)</h4>
+      <ul>
+        <li><strong>ง่าย (ทำทันที):</strong> สมัครประกันข้าว TRIS (ประกันภัยข้าว) (ประกันภัยข้าวจากธนาคารเพื่อการเกษตรฯ / กรมการข้าว) + ใช้สิทธิ์ประกันภัยพิบัติแห่งชาติ NDS (ความช่วยเหลือเมื่อเกิดภัยพิบัติร้ายแรง)</li>
+        <li><strong>ง่าย (ทำทันที):</strong> หยุดเผาตอซัง/ฟางทั้งหมด และใช้เฉพาะสารเคมีที่ขึ้นทะเบียน พร้อมจดบันทึก</li>
+        <li><strong>ปานกลาง:</strong> เปลี่ยนมาทำนาแบบเปียกสลับแห้ง AWD (Alternating Wetting and Drying – ขังน้ำสลับปล่อยให้ดินแห้งเป็นรอบ) หรือหว่านแห้ง DSR (Direct Seeded Rice – หว่านเมล็ดลงดินแห้ง ไม่ต้องเพาะกล้า) ในฤดูถัดไป</li>
+        <li><strong>ปานกลาง:</strong> ลดปุ๋ยเคมีและสารเคมีด้วยการใส่ตามค่าดิน (SSNM) + วิธี IPM</li>
+        <li><strong>ยากขึ้น:</strong> ปรับปรุงแหล่งน้ำ — ขุดบ่อกักเก็บ / เชื่อมต่อชลประทาน / ใช้ปั๊มโซลาร์</li>
+        <li><strong>ยากขึ้น:</strong> ปรับระดับดินด้วยเลเซอร์ LLL (Laser Land Leveling – ทำผิวดินเรียบสม่ำเสมอ) ทั้งแปลง เพื่อน้ำสม่ำเสมอและประหยัด</li>
+        <li><strong>ยากขึ้น:</strong> ขอใบรับรองข้าวที่ยั่งยืน TAS/SRP/อินทรีย์ (มาตรฐานที่ตลาดรับรอง) เพื่อเพิ่มช่องทางตลาด</li>
+      </ul>
+      <p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>ธนาคาร:</strong> แผน CAP (Corrective Action Plan – แผนปฏิบัติการแก้ไข) ภาคบังคับ · ติดตามรายไตรมาส · พิจารณาเงื่อนไขสัญญาหรือสินเชื่อเพื่อมาตรการปรับตัว</p>`,
+    action: `<strong>การดำเนินการที่จำเป็น:</strong> แผน CAP (Corrective Action Plan – แผนปฏิบัติการแก้ไข) ภาคบังคับ · เริ่มจากประกัน + ไม่เผา + บันทึกสารเคมี · แล้วขยับไป AWD/น้ำ/โซลาร์`
+  },
+  vhigh: {
+    name: 'โซนความเสี่ยงสูงมาก (VERY HIGH)',
+    cls: 'vhigh',
+    risk: `<h4>รายละเอียดความเสี่ยง – โซนสูงมาก</h4>
+      <ul>
+        <li>เกือบไม่มีมาตรการปรับตัว และ/หรือความเสี่ยงของภาคเศรษฐกิจสูงมาก</li>
+        <li>ความเสี่ยงที่รายได้จะได้รับผลกระทบรุนแรงอยู่ในระดับสูงมาก</li>
+        <li>อาจส่งผลกระทบต่อคุณภาพสินทรัพย์ของธนาคารหากไม่มีการจัดการ</li>
+      </ul>`,
+    mitigation: `<h4>สิ่งที่เกษตรกรต้องทำ (ง่าย → ยากขึ้น) — ควรมีมาตรการก่อนเบิกจ่าย/ต่อสัญญา</h4>
+      <ul>
+        <li><strong>ง่าย (ทำก่อนได้ทันที):</strong> สมัครประกันข้าว TRIS (ประกันภัยข้าว) (ประกันภัยข้าวจากธนาคารเพื่อการเกษตรฯ / กรมการข้าว) + NDS ให้ครบก่อนเริ่มฤดูปลูก</li>
+        <li><strong>ง่าย (ทำก่อนได้ทันที):</strong> หยุดเผาตอซัง/ฟาง และใช้เฉพาะสารเคมีถูกกฎหมาย พร้อมบันทึกการใช้</li>
+        <li><strong>ปานกลาง:</strong> วางแผนเปลี่ยนวิธีการทำนาเป็นเปียกสลับแห้ง AWD (Alternating Wetting and Drying – ขังน้ำสลับปล่อยให้ดินแห้งเป็นรอบ) หรือหว่านแห้ง DSR (Direct Seeded Rice – หว่านเมล็ดลงดินแห้ง ไม่ต้องเพาะกล้า) ในฤดูถัดไป</li>
+        <li><strong>ปานกลาง:</strong> ลดการพึ่งฝนอย่างเดียว — หาแหล่งน้ำสำรอง (บ่อ/คลอง/ชลประทาน) หรือปั๊มสำรอง</li>
+        <li><strong>ยาก:</strong> ลงทุนปั๊มโซลาร์หรือระบบประหยัดน้ำ (อาจใช้สินเชื่อเพื่อการปรับตัว)</li>
+        <li><strong>ยาก:</strong> ปรับระดับดินทั้งแปลง (LLL) + ใส่ปุ๋ยตามค่าดิน + ลดสารเคมีแบบจริงจัง</li>
+        <li><strong>ยาก:</strong> ทำงานร่วมกับเจ้าหน้าที่ส่งเสริมการเกษตรเพื่อทำแผนปรับปรุงทั้งระบบ และติดตามจนเห็นผล</li>
+      </ul>
+      <p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>ธนาคาร:</strong> ต้องมีมาตรการชัดเจนก่อนเบิกจ่าย/ต่อสัญญา · พิจารณาจำกัดวงเงินหรือเพิ่มหลักประกัน · ยกระดับการอนุมัติและรายงานตามระเบียบ</p>`,
+    action: `<strong>การดำเนินการที่จำเป็น:</strong> ยกระดับการพิจารณา · ต้องมีมาตรการก่อนเบิกจ่าย · จำกัดวงเงิน/เพิ่มหลักประกันตามความเหมาะสม · รายงานผู้บริหาร`
+  }
+};
+
+function toggleResults() {
+  document.getElementById('resultsPanel').classList.toggle('collapsed');
+}
+
+function toggleInd(n) {
+  document.getElementById('ind' + n).classList.toggle('open');
+}
+
+function selectScore(ind, val, el) {
+  scores[ind] = val;
+  const parent = el.parentElement;
+  parent.querySelectorAll('.score-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  const badge = document.getElementById('badge' + ind);
+  badge.textContent = val;
+  badge.classList.add('has-score');
+  calculate();
+
+  // calculate() already expands + scrolls when all 14 are filled
+}
+
+function updateHectare() {
+  const areaEl = document.getElementById('area');
+  const el = document.getElementById('haDisplay');
+  if (!areaEl || !el) return;
+  const v = parseFloat(areaEl.value);
+  if (!isNaN(v) && v >= 0) {
+    el.textContent = '= ' + (v / 6.25).toFixed(2) + ' ' + U('ha');
+  } else {
+    el.textContent = '= – ' + U('ha');
+  }
+}
+
+function syncSectorFromAgri() {
+  const map = {
+    // Rice
+    rice_central: '5.0',
+    rice_high: '5.0',
+    rice_med: '4.0',
+    rice_low: '3.5',
+    rice_northeast: '4.2',
+    rice_north: '4.2',
+    rice_south: '4.0',
+    // Field crops / orchard
+    cassava: '5.2',
+    sugarcane: '5.2',
+    maize: '4.8',
+    rubber: '4.3',
+    palm: '4.3',
+    fruit: '3.9',
+    other_crop: '4.8',
+    // Livestock / fishery / other
+    livestock: '3.8',
+    fishery: '4.1',
+    mixed: '3.5',
+    other: '3.0'
+  };
+  const v = document.getElementById('agriType').value;
+  if (map[v]) {
+    document.getElementById('sectorScore').value = map[v];
+  }
+  if (typeof calculate === 'function') calculate();
+}
+
+function getSectorScore() {
+  return parseFloat(document.getElementById('sectorScore').value);
+}
+
+// Matrix position = average of Sector Score and ESG DD Score (both 0–6).
+// Zone bands match the colours of the matrix squares: ≤1.5 low · ≤3 medium · ≤4.5 high · above very high.
+function matrixPosition(sector, ddScore) { return (Number(sector) + Number(ddScore)) / 2; }
+function getZone(sector, ddScore) {
+  const pos = matrixPosition(sector, ddScore);
+  if (pos <= 1.5) return 'low';
+  if (pos <= 3) return 'med';
+  if (pos <= 4.5) return 'high';
+  return 'vhigh';
+}
+
+function buildMatrix(sectorScore, ddScoreArg) {
+  const grid = document.getElementById('matrixGrid');
+  grid.innerHTML = '';
+
+  // Full 0–6 scale → 7 bands (0,1,2,3,4,5,6)
+  // X axis (columns) = ESG DD score, Y axis (rows) = sector score
+  const ddCol = Math.min(6, Math.max(0, Math.round(Number(ddScoreArg) || 0)));
+  // row 0 = sector 6 (top), row 6 = sector 0 (bottom)
+  const secRow = Math.min(6, Math.max(0, 6 - Math.round(Number(sectorScore) || 0)));
+
+  // Update exact position text
+  const posSector = document.getElementById('posSector');
+  const posDd = document.getElementById('posDd');
+  const posCoordX = document.getElementById('posCoordX');
+  const posCoordY = document.getElementById('posCoordY');
+  if (posSector) posSector.textContent = (sectorScore != null && !isNaN(sectorScore)) ? Number(sectorScore).toFixed(2) : '–';
+  if (posDd) posDd.textContent = (ddScoreArg != null && !isNaN(ddScoreArg)) ? Number(ddScoreArg).toFixed(2) : '–';
+  const posMatrix = document.getElementById('posMatrix');
+  if (posMatrix) posMatrix.textContent = (ddScoreArg != null && !isNaN(ddScoreArg) && sectorScore != null && !isNaN(sectorScore)) ? matrixPosition(sectorScore, ddScoreArg).toFixed(2) : '–';
+  if (posCoordX) posCoordX.textContent = (ddScoreArg != null && !isNaN(ddScoreArg)) ? Math.min(6, Math.max(0, Math.round(ddScoreArg))) : '–';
+  if (posCoordY) posCoordY.textContent = (sectorScore != null && !isNaN(sectorScore)) ? Math.min(6, Math.max(0, Math.round(sectorScore))) : '–';
+
+  // 8×8 grid: label column + 7 score cols, 7 score rows + label row
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const cell = document.createElement('div');
+      cell.className = 'matrix-cell';
+      if (row === 7 && col === 0) {
+        cell.classList.add('corner');
+      } else if (col === 0) {
+        // Y-axis: top = 6 … bottom = 0
+        cell.classList.add('axis-y');
+        cell.textContent = String(6 - row);
+      } else if (row === 7) {
+        // X-axis: left = 0 … right = 6
+        cell.classList.add('axis-x');
+        cell.textContent = String(col - 1);
+      } else {
+        const dBand = col - 1;   // ESG DD score 0..6 (left → right)
+        const sBand = 6 - row;   // sector 6..0 (top → bottom)
+        const sum = sBand + dBand;
+        if (sum <= 3) cell.classList.add('low');
+        else if (sum <= 6) cell.classList.add('med');
+        else if (sum <= 9) cell.classList.add('high');
+        else cell.classList.add('vhigh');
+        if (dBand === ddCol && row === secRow) cell.classList.add('farmer-pos');
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function updateZoneInfo(zoneKey) {
+  const z = zoneContent[zoneKey];
+  const badge = document.getElementById('zoneBadge');
+  badge.textContent = z.name;
+  badge.className = 'zone-badge ' + z.cls;
+  document.getElementById('riskDetail').innerHTML = z.risk;
+  document.getElementById('mitigationBox').innerHTML = z.mitigation;
+  document.getElementById('miniZone').textContent = z.name;
+  const actionBox = document.getElementById('actionBox');
+  if (z.action) {
+    actionBox.innerHTML = z.action;
+    actionBox.style.display = 'block';
+  } else {
+    actionBox.style.display = 'none';
+  }
+}
+
+function calculate() {
+  if (typeof applyAnswersToScores === 'function') applyAnswersToScores();
+  let sum = 0, weightSum = 0;
+  let sumA = 0, nA = 0, sumB = 0, nB = 0, sumC = 0, nC = 0;
+  const data = [];
+
+  for (let i = 1; i <= 14; i++) {
+    const s = scores[i];
+    if (s === undefined) {
+      data.push(0);
+      continue;
+    }
+    const w = doubleWeight.has(i) ? 2 : 1;
+    sum += s * w;
+    weightSum += w;
+    data.push(s);
+    if (i <= 6) { sumA += s; nA++; }
+    else if (i <= 10) { sumB += s; nB++; }
+    else { sumC += s; nC++; }
+  }
+
+  const weightedAvg = weightSum > 0 ? (sum / weightSum) : null;   // weighted average of the indicator scores (0–1)
+  document.getElementById('scoreA').textContent = nA > 0 ? (sumA / nA).toFixed(2) : '–';
+  document.getElementById('scoreB').textContent = nB > 0 ? (sumB / nB).toFixed(2) : '–';
+  document.getElementById('scoreC').textContent = nC > 0 ? (sumC / nC).toFixed(2) : '–';
+
+  const sector = getSectorScore();
+  let ddScore = null;
+  if (weightedAvg !== null) {
+    ddScore = Math.max(0, Math.min(6, 6 - (weightedAvg * 6)));   // ESG DD Score (0 = lowest risk, 6 = highest)
+    const pos = matrixPosition(sector, ddScore);
+    document.getElementById('esgDdScore').textContent = ddScore.toFixed(2);
+    document.getElementById('miniDd').textContent = ddScore.toFixed(2);
+    document.getElementById('matrixPosScore').textContent = pos.toFixed(2);
+    document.getElementById('miniMatrix').textContent = pos.toFixed(2);
+  } else {
+    ['esgDdScore', 'miniDd', 'matrixPosScore', 'miniMatrix'].forEach(id => { document.getElementById(id).textContent = '–'; });
+  }
+
+  updateRadar(data);
+
+  if (ddScore !== null) {
+    buildMatrix(sector, ddScore);
+    updateZoneInfo(getZone(sector, ddScore));
+  }
+
+  // If all 14 scored → expand results and scroll to them
+  let filled = 0;
+  for (let i = 1; i <= 14; i++) if (scores[i] !== undefined) filled++;
+  if (filled === 14 && allQuestionsAnswered() && !window._resultsShown) {
+    window._resultsShown = true;
+    const panel = document.getElementById('resultsPanel');
+    const wasCollapsed = panel.classList.contains('collapsed');
+    if (wasCollapsed) panel.classList.remove('collapsed');
+    setTimeout(() => {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, wasCollapsed ? 150 : 50);
+  }
+}
+
+function updateRadar(data) {
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  if (radarChart) radarChart.destroy();
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: RADAR_LABELS[(typeof currentLang !== 'undefined' && RADAR_LABELS[currentLang]) ? currentLang : 'th'],
+      datasets: [{
+        label: U('radarSet'),
+        data: data,
+        fill: true,
+        backgroundColor: 'rgba(26, 122, 60, 0.18)',
+        borderColor: '#1a7a3c',
+        pointBackgroundColor: colors,
+        pointBorderColor: '#fff',
+        borderWidth: 2,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: {
+        r: {
+          min: 0, max: 1,
+          ticks: { stepSize: 0.25, backdropColor: 'transparent', font: { size: 10 } },
+          pointLabels: { font: { size: 11, family: "'Sarabun', sans-serif" } },
+          grid: { color: 'rgba(0,0,0,0.08)' },
+          angleLines: { color: 'rgba(0,0,0,0.08)' }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => U('radarTip') + (ctx.raw !== null ? ctx.raw : U('radarNone'))
+          }
+        }
+      }
+    }
+  });
+}
+
+
+const indicatorNames = {
+  1: '1. ที่ตั้งทางภูมิศาสตร์และการป้องกันพื้นที่',
+  2: '2. ความสามารถในการรับมือด้านการจัดหาน้ำ',
+  3: '3. ความสามารถในการรับมือด้านการจัดหาพลังงาน',
+  4: '4. ความสามารถในการรักษาความต่อเนื่องของห่วงโซ่อุปทาน',
+  5: '5. ระบบข้อมูลและการเตือนภัยล่วงหน้า',
+  6: '6. การประกันภัยที่เพียงพอและการสนับสนุนเพื่อการฟื้นฟู',
+  7: '7. การลดการปล่อยก๊าซเรือนกระจก (GHG)',
+  8: '8. พลังงานหมุนเวียน (น้ำหนัก×2)',
+  9: '9. ประสิทธิภาพการใช้ทรัพยากร',
+  10: '10. ผลิตภัณฑ์ยั่งยืน / ใบรับรอง (น้ำหนัก×2)',
+  11: '11. มลพิษและการปล่อยมลสาร (น้ำหนัก×2)',
+  12: '12. การใช้ที่ดินอย่างยั่งยืน',
+  13: '13. การคุ้มครองความหลากหลายทางชีวภาพ (น้ำหนัก×2)',
+  14: '14. สุขภาพ ความปลอดภัย และสิทธิแรงงาน'
+};
+
+function getAgriTypeLabel() {
+  const sel = document.getElementById('agriType');
+  return sel.options[sel.selectedIndex].text;
+}
+
+function getZoneKeyFromScores() {
+  const ddEl = document.getElementById('esgDdScore').textContent;
+  if (ddEl === '–' || ddEl === '-') return null;
+  const ddScore = parseFloat(ddEl);   // the big score box shows the ESG DD Score
+  if (isNaN(ddScore)) return null;
+  return getZone(getSectorScore(), ddScore);
+}
+
+
+async function exportPNG() {
+  calculate();
+  const panel = document.getElementById('resultsPanel');
+  const wasCollapsed = panel.classList.contains('collapsed');
+  if (wasCollapsed) panel.classList.remove('collapsed');
+
+  await new Promise(r => setTimeout(r, 300));
+
+  // Build a temporary capture area: farmer info + results
+  const wrap = document.createElement('div');
+  wrap.id = 'pngCaptureWrap';
+  wrap.style.cssText = 'position:fixed; left:-9999px; top:0; width:900px; background:#fff; padding:20px; font-family:Sarabun,sans-serif;';
+
+  // Header bar
+  const header = document.createElement('div');
+  header.style.cssText = 'background:linear-gradient(135deg,#0d4a24,#1a7a3c); color:#fff; padding:14px 18px; border-radius:8px 8px 0 0; margin-bottom:0;';
+  header.innerHTML = '<div style="font-size:1.15rem;font-weight:700;">' + U('pngTitle') + '</div>' +
+    '<div style="font-size:.85rem;opacity:.9;margin-top:4px;">' + U('pngSub') + '</div>';
+  wrap.appendChild(header);
+
+  // Farmer info summary card
+  const name = 'Client ' + (document.getElementById('cifInput')?.value || '-');
+  const loanId = 'Client ' + (document.getElementById('cifInput')?.value || '-');
+  const location = document.getElementById('location').value.trim() || '-';
+  const areaRai = '-';
+  const areaHa = '';
+  const assessDate = document.getElementById('assessDate').value || '-';
+  const officer = '-';
+  const agriType = document.getElementById('agriType').options[document.getElementById('agriType').selectedIndex].text;
+  const sectorTxt = document.getElementById('sectorScore').options[document.getElementById('sectorScore').selectedIndex].text;
+
+  const info = document.createElement('div');
+  info.style.cssText = 'border:1px solid #c8e6c9; border-top:none; padding:14px 18px; background:#f8faf9; font-size:.9rem; line-height:1.7;';
+  info.innerHTML =
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;">' +
+    '<div><strong>' + U('pngName') + ':</strong> ' + name + '</div>' +
+    '<div><strong>' + U('pngLoan') + ':</strong> ' + loanId + '</div>' +
+    '<div><strong>' + U('pngLoc') + ':</strong> ' + location + '</div>' +
+    '<div><strong>' + U('pngArea') + ':</strong> ' + areaRai + ' ' + U('rai') + ' ' + areaHa + '</div>' +
+    '<div><strong>' + U('pngDate') + ':</strong> ' + assessDate + '</div>' +
+    '<div><strong>' + U('pngOfficer') + ':</strong> ' + officer + '</div>' +
+    '<div><strong>' + U('pngAgri') + ':</strong> ' + agriType + '</div>' +
+    '<div><strong>Sector ESG Score:</strong> ' + sectorTxt + '</div>' +
+    '</div>';
+  wrap.appendChild(info);
+
+  // Clone results body
+  const resultsClone = document.getElementById('resultsBody').cloneNode(true);
+  resultsClone.style.padding = '16px 18px';
+  resultsClone.style.border = '1px solid #c8e6c9';
+  resultsClone.style.borderTop = 'none';
+  resultsClone.style.borderRadius = '0 0 8px 8px';
+  // Remove buttons from clone (not needed on image)
+  resultsClone.querySelectorAll('button').forEach(b => b.remove());
+  const notes = resultsClone.querySelector('.notes');
+  if (notes) notes.remove();
+  wrap.appendChild(resultsClone);
+
+  // Footer
+  const foot = document.createElement('div');
+  foot.style.cssText = 'text-align:center; font-size:.75rem; color:#777; margin-top:10px;';
+  foot.textContent = U('pngFoot') + new Date().toLocaleString(U('locale')) + ' · ' + U('pngBank');
+  wrap.appendChild(foot);
+
+  document.body.appendChild(wrap);
+
+  try {
+    const canvas = await html2canvas(wrap, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false
+    });
+    const safeName = name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 30) || 'farmer';
+    const link = document.createElement('a');
+    link.download = 'ESG_Radar_' + safeName + '_' + (assessDate || 'export') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    // Mobile feedback
+    if (window.innerWidth <= 700) {
+      alert(U('pngAlert'));
+    }
+  } finally {
+    document.body.removeChild(wrap);
+    if (wasCollapsed) panel.classList.add('collapsed');
+  }
+}
+
+function exportExcel() {
+  // Ensure scores are calculated
+  calculate();
+
+  const name = 'Client ' + (document.getElementById('cifInput')?.value || '-');
+  const location = document.getElementById('location').value.trim() || '-';
+  const areaRaiStr = '';
+  const areaRai = NaN;
+  const areaHa = '-';
+  const officer = '-';
+  const loanId = 'Client ' + (document.getElementById('cifInput')?.value || '-');
+  const assessDate = document.getElementById('assessDate').value || '-';
+  const agriType = getAgriTypeLabel();
+  const sectorScore = getSectorScore();
+  const notes = document.getElementById('notes').value.trim() || '-';
+
+  const ddScoreX = document.getElementById('esgDdScore').textContent;
+  const matrixPosX = document.getElementById('matrixPosScore').textContent;
+  const scoreA = document.getElementById('scoreA').textContent;
+  const scoreB = document.getElementById('scoreB').textContent;
+  const scoreC = document.getElementById('scoreC').textContent;
+  const zoneName = document.getElementById('zoneBadge').textContent;
+
+  // Risk & mitigation text (plain)
+  const riskHtml = document.getElementById('riskDetail').innerText.replace(/\s+/g, ' ').trim();
+  const mitHtml = document.getElementById('mitigationBox').innerText.replace(/\s+/g, ' ').trim();
+  const actionHtml = document.getElementById('actionBox').style.display !== 'none'
+    ? document.getElementById('actionBox').innerText.replace(/\s+/g, ' ').trim()
+    : '-';
+
+  // Mitigation ordered easiest → hardest (by zone)
+  const mitigationOrder = {
+    'โซนความเสี่ยงต่ำ (LOW)': 'ง่าย→ยาก: ฟังข่าวอากาศ/กลุ่มไลน์ | จดบันทึกปุ๋ย-สารเคมี | ใช้พันธุ์อายุสั้น | ไม่เผาตอซัง | สมัคร TRIS หรือใบรับรองข้าวยั่งยืน',
+    'โซนความเสี่ยงปานกลาง (MEDIUM)': 'ง่าย→ยาก: สมัคร TRIS (ประกันข้าว) + NDS (ประกันภัยพิบัติแห่งชาติ) | หยุดเผาฟาง | ทำนาเปียกสลับแห้ง AWD (Alternating Wetting and Drying – ขังน้ำสลับปล่อยให้ดินแห้งเป็นรอบ) | ลดสารเคมีแบบ IPM (จัดการศัตรูพืชแบบผสมผสาน ลดสารเคมี) | ปรับระดับดิน LLL (ด้วยเลเซอร์ ให้พื้นนาเรียบ)/หว่านแห้ง DSR (Direct Seeded Rice – หว่านเมล็ดลงดินแห้ง ไม่ต้องเพาะกล้า) | ใส่ปุ๋ยตามค่าดิน SSNM (วิเคราะห์ดินก่อนใส่ปุ๋ย)',
+    'โซนความเสี่ยงสูง (HIGH)': 'ง่าย→ยาก: TRIS (ประกันข้าว) + NDS (ประกันภัยพิบัติแห่งชาติ) ทันที | หยุดเผา+ใช้สารเคมีถูกกฎหมาย | AWD/DSR | SSNM+IPM | แหล่งน้ำสำรอง/ปั๊มโซลาร์ | ปรับระดับดินทั้งแปลง | ใบรับรองข้าวยั่งยืน',
+    'โซนความเสี่ยงสูงมาก (VERY HIGH)': 'ง่าย→ยาก: TRIS (ประกันข้าว) + NDS (ประกันภัยพิบัติแห่งชาติ) ก่อนเริ่มฤดู | หยุดเผา+บันทึกสารเคมี | วางแผน AWD/DSR | หาแหล่งน้ำสำรอง | ปั๊มโซลาร์/ระบบประหยัดน้ำ | LLL+SSNM | ทำงานกับส่งเสริมการเกษตรทั้งระบบ'
+  };
+  const mitEasiestToHardest = (currentLang === 'th' && mitigationOrder[zoneName]) || mitHtml;
+
+  // Sheet 1: Summary
+  const summaryRows = [
+    [U('xTitle')],
+    [U('xExported'), new Date().toLocaleString(U('locale'))],
+    [],
+    [U('xName'), name],
+    [U('xLoc'), location],
+    [U('xRai'), isNaN(areaRai) ? areaRaiStr || '-' : areaRai],
+    [U('xHa'), areaHa],
+    [U('xOfficer'), officer],
+    [U('xLoan'), loanId],
+    [U('xDate'), assessDate],
+    [U('xAgri'), agriType],
+    [U('xSector'), sectorScore],
+    [],
+    [U('xDdScore'), ddScoreX],
+    [U('xMatrix'), matrixPosX],
+    [U('xA'), scoreA],
+    [U('xB'), scoreB],
+    [U('xC'), scoreC],
+    [],
+    [U('xZone'), zoneName],
+    [U('xRisk'), riskHtml],
+    [U('xMit'), mitEasiestToHardest],
+    [U('xAction'), actionHtml],
+    [],
+    [U('xNotes'), notes]
+  ];
+
+  // Sheet 2: 14 indicators
+  const indRows = [
+    [U('xNo'), U('xInd'), U('xScore'), U('xWeight')],
+  ];
+  for (let i = 1; i <= 14; i++) {
+    const sc = scores[i] !== undefined ? scores[i] : '-';
+    const w = doubleWeight.has(i) ? 2 : 1;
+    indRows.push([i, U('indNames') ? U('indNames')[i - 1] : indicatorNames[i], sc, w]);
+  }
+  indRows.push([]);
+  indRows.push([U('xRemark'), U('xWeightNote')]);
+
+  // Build workbook
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(summaryRows);
+  ws1['!cols'] = [{ wch: 40 }, { wch: 70 }];
+  XLSX.utils.book_append_sheet(wb, ws1, U('xSheet1'));
+
+  const ws2 = XLSX.utils.aoa_to_sheet(indRows);
+  ws2['!cols'] = [{ wch: 8 }, { wch: 55 }, { wch: 10 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, ws2, U('xSheet2'));
+
+  const lgA = qLang(), TA = QTXT[lgA], hidA = hiddenQuestions();
+  const ansRows = [['#', TA.colQ, TA.colA]];
+  QUESTIONS.forEach(q => {
+    let a = '';
+    if (certSkipped(q.n)) a = TA.yesWord + ' (' + TA.certYes + ')';
+    else if (hidA.has(q.n)) a = TA.skipped;
+    else if (answers[q.n] !== undefined) a = (q.o.find(o => o.v === answers[q.n]) || {l:{}}).l[lgA] || answers[q.n];
+    ansRows.push([q.n, q.t[lgA], a]);
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(ansRows);
+  ws3['!cols'] = [{ wch: 5 }, { wch: 80 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, ws3, TA.ansSheet);
+
+  const safeName = (name || 'farmer').replace(/[\\/:*?"<>|]/g, '_').slice(0, 30);
+  const fileName = 'ESG_DD_' + safeName + '_' + (assessDate || 'export') + '.xlsx';
+  XLSX.writeFile(wb, fileName);
+}
+
+
+function resetForm() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  window._resultsShown = false;
+  renderQuestions();
+  for (let i = 1; i <= 14; i++) {
+    delete scores[i];
+    document.getElementById('badge' + i).textContent = '–';
+    document.getElementById('badge' + i).classList.remove('has-score');
+    document.querySelectorAll('#ind' + i + ' .score-opt').forEach(o => o.classList.remove('selected'));
+  }
+  document.getElementById('esgDdScore').textContent = '–';
+  document.getElementById('miniDd').textContent = '–';
+  document.getElementById('scoreA').textContent = '–';
+  document.getElementById('scoreB').textContent = '–';
+  document.getElementById('scoreC').textContent = '–';
+  document.getElementById('matrixPosScore').textContent = '–';
+  document.getElementById('miniMatrix').textContent = '–';
+  document.getElementById('miniZone').textContent = '–';
+  document.getElementById('zoneBadge').textContent = U('notAssessed');
+  document.getElementById('zoneBadge').className = 'zone-badge low';
+  document.getElementById('riskDetail').innerHTML = QTXT[qLang()].riskInit;
+  document.getElementById('mitigationBox').innerHTML = U('mitInit');
+  document.getElementById('actionBox').style.display = 'none';
+  const ps = document.getElementById('posSector');
+  const pmx = document.getElementById('posMatrix'); if (pmx) pmx.textContent = '–';
+  const pr = document.getElementById('posDd');
+  const px = document.getElementById('posCoordX');
+  const py = document.getElementById('posCoordY');
+  if (ps) ps.textContent = '–';
+  if (pr) pr.textContent = '–';
+  if (px) px.textContent = '–';
+  if (py) py.textContent = '–';
+  buildMatrix(0, 0);
+  if (radarChart) {
+    radarChart.data.datasets[0].data = Array(14).fill(0);
+    radarChart.update();
+  }
+  calculate();
+}
+
+
+
+// ========== QUESTIONNAIRE (MS Forms "ESG DD - Rice Farmer Thailand") ==========
+const QHELP = {
+  th: {
+    1: '<strong>คืออะไร:</strong> ระดับความเสี่ยงอุทกภัยของพื้นที่เพาะปลูก<br><strong>วิธีหา:</strong> ดูที่ <a href="https://riskmap.disaster.go.th" target="_blank" style="color:#1565c0; font-weight:700; text-decoration:underline;">riskmap.disaster.go.th</a> หรือระบบ ธ.ก.ส.',
+    2: '<strong>คืออะไร:</strong> ระดับความเสี่ยงภัยแล้งของพื้นที่เพาะปลูก<br><strong>วิธีหา:</strong> ดูที่ <a href="https://riskmap.disaster.go.th/drought" target="_blank" style="color:#1565c0; font-weight:700; text-decoration:underline;">riskmap.disaster.go.th/drought</a>',
+    3: '<strong>คืออะไร:</strong> ลูกค้าจ่ายเบี้ยประกัน TRIS สม่ำเสมอและมีสิทธิ์เรียกร้องค่าสินไหมได้หรือไม่<br><strong>TRIS</strong> = ประกันภัยข้าวของเกษตรกร',
+    11: '<strong>LLL</strong> = ปรับระดับดินด้วยเลเซอร์ (ทำพื้นนาเรียบ น้ำกระจายสม่ำเสมอ)',
+    12: '<strong>AWD</strong> = ทำนาแบบเปียกสลับแห้ง (ขังน้ำสลับปล่อยให้ดินแห้ง เป็นรอบๆ)',
+    13: '<strong>DSR</strong> = หว่านข้าวแห้ง (หว่านเมล็ดลงดินโดยตรง ไม่ต้องเพาะกล้า)',
+    14: '<strong>IPM</strong> = จัดการศัตรูพืชแบบผสมผสาน (ใช้วิธีธรรมชาติร่วมด้วย เพื่อลดสารเคมี)',
+    15: '<strong>SSNM</strong> = ใส่ปุ๋ยตามค่าดิน (ตรวจดินก่อน แล้วใส่ปุ๋ยเท่าที่จำเป็น)',
+    4: '<strong>คืออะไร:</strong> มีคลองส่งน้ำหรือสามารถสูบน้ำจากแม่น้ำอย่างถูกกฎหมายได้หรือไม่ (ไม่นับบ่อบาดาล)<br><strong>วิธีหา:</strong> สอบถามลูกค้า หรือสังเกตจากพื้นที่',
+    5: '<strong>คืออะไร:</strong> มีน้ำชลประทานเพียงพอสำหรับปลูกข้าวนาปรังได้หรือไม่<br><strong>วิธีหา:</strong> สอบถามลูกค้าหรือหน่วยงานชลประทาน',
+    6: '<strong>คืออะไร:</strong> ที่ดินถูกเปลี่ยนจากพื้นที่ธรรมชาติเป็นนาหลังวันที่ 1 ม.ค. 2552 หรือไม่ (ตามมาตรฐาน SRP)<br><strong>วิธีหา:</strong> สอบถามลูกค้าว่าใช้ที่ดินนี้ทำการเกษตรมานานแค่ไหน',
+    7: '<strong>คืออะไร:</strong> มีถนนที่ใช้ได้ตลอดปีกี่สายที่ไปถึงร้านขายเมล็ดพันธุ์/ปุ๋ย หรือโรงสี<br><strong>วิธีหา:</strong> ใช้ความรู้เกี่ยวกับพื้นที่หรือดูจาก Google Maps',
+    8: '<strong>คืออะไร:</strong> เก็บเมล็ดพันธุ์ ปุ๋ย สารเคมีสำรองไว้เท่าไรเมื่อเทียบกับที่ใช้ใน 1 ฤดู<br><strong>วิธีหา:</strong> สอบถามลูกค้าและขอดูของที่เก็บไว้',
+    9: '<strong>คืออะไร:</strong> สามารถเก็บข้าวที่เก็บเกี่ยวแล้วได้ปลอดภัยอย่างน้อย 1 เดือนได้เท่าไร<br><strong>วิธีหา:</strong> สอบถามลูกค้าว่ามียุ้งฉางหรือที่เก็บที่ป้องกันความชื้น/แมลงได้หรือไม่',
+    10: '<strong>คืออะไร:</strong> มีใบรับรองข้าวยั่งยืน เช่น TAS, SRP, FSA หรืออินทรีย์หรือไม่<br><strong>วิธีหา:</strong> ขอดูใบรับรองจากลูกค้า',
+    23: '<strong>คืออะไร:</strong> มีคนงานที่ได้รับค่าจ้างหรือไม่ (ไม่นับครอบครัวหรือเพื่อนบ้านที่มาช่วยแบบลงแขก)<br><strong>วิธีหา:</strong> สอบถามลูกค้า',
+    30: '<strong>คืออะไร:</strong> น้ำไหลเข้าแปลงนาเองโดยไม่ต้องใช้เครื่องสูบน้ำหรือไม่<br><strong>วิธีหา:</strong> สอบถามลูกค้าหรือสังเกตคลอง',
+    31: '<strong>คืออะไร:</strong> สัดส่วนการสูบน้ำที่ยังทำได้ถ้าไฟฟ้าดับ (เช่น ใช้เครื่องสูบน้ำดีเซล เครื่องปั่นไฟ โซลาร์เซลล์ แบตเตอรรี่)<br><strong>วิธีหา:</strong> สอบถามลูกค้าว่าใช้เครื่องสูบน้ำแบบใด',
+    32: '<strong>คืออะไร:</strong> สัดส่วนการสูบน้ำที่ใช้แผงโซลาร์เซลล์หรือพลังงานลมเท่านั้น<br><strong>วิธีหา:</strong> สอบถามลูกค้าและขอดูเครื่องสูบน้ำ'
+  },
+  en: {
+    1: '<strong>What:</strong> Flood risk level of the farm area<br><strong>How:</strong> Check <a href="https://riskmap.disaster.go.th" target="_blank" style="color:#1565c0; font-weight:700; text-decoration:underline;">riskmap.disaster.go.th</a> or BAAC system',
+    2: '<strong>What:</strong> Drought risk level of the farm area<br><strong>How:</strong> Check <a href="https://riskmap.disaster.go.th/drought" target="_blank" style="color:#1565c0; font-weight:700; text-decoration:underline;">riskmap.disaster.go.th/drought</a>',
+    3: '<strong>What:</strong> Does the customer pay TRIS premiums regularly and can claim?<br><strong>How:</strong> Check BAAC system or customer documents',
+    4: '<strong>What:</strong> Is there an irrigation canal or legal river pumping? (Not groundwater)<br><strong>How:</strong> Ask the farmer or observe the area',
+    6: '<strong>What:</strong> Was the land converted from natural area to rice field after 1 Jan 2009?<br><strong>How:</strong> Ask how long the land has been farmed',
+    7: '<strong>What:</strong> How many all-weather roads connect the farm to seed/fertilizer shops or mills?<br><strong>How:</strong> Use local knowledge or Google Maps',
+    10: '<strong>What:</strong> Does the farmer have a sustainable rice certificate (TAS, SRP, organic, etc.)?<br><strong>How:</strong> Ask to see the certificate',
+    23: '<strong>What:</strong> Are there paid workers? (Not family or unpaid exchange labor)<br><strong>How:</strong> Ask the farmer',
+    30: '<strong>What:</strong> Does water flow into the field by gravity without pumping?<br><strong>How:</strong> Ask the farmer or observe the canal'
+  },
+  de: {
+    1: '<strong>Was:</strong> TRIS ist die Reisversicherung der BAAC. Das Risiko hängt vom Standort ab.<br><strong>Wie:</strong> Im BAAC-System, auf der Quittung oder unter riskmap.disaster.go.th prüfen',
+    2: '<strong>Was:</strong> Wie hoch ist das Dürrerisiko in diesem Gebiet?<br><strong>Wie:</strong> Unter riskmap.disaster.go.th/drought prüfen',
+    3: '<strong>Was:</strong> Zahlt der Kunde regelmäßig TRIS-Prämien und kann Ansprüche geltend machen?<br><strong>Wie:</strong> Im BAAC-System oder in den Unterlagen prüfen',
+    4: '<strong>Was:</strong> Gibt es einen Bewässerungskanal oder legale Flusspumpen? (Kein Grundwasser)<br><strong>Wie:</strong> Den Landwirt fragen oder vor Ort ansehen',
+    6: '<strong>Was:</strong> Wurde das Land nach dem 1.1.2009 von Naturfläche in Reisfeld umgewandelt?<br><strong>Wie:</strong> Fragen, wie lange das Land schon bewirtschaftet wird',
+    10: '<strong>Was:</strong> Hat der Landwirt ein nachhaltiges Reis-Zertifikat (TAS, SRP, Bio usw.)?<br><strong>Wie:</strong> Das Zertifikat vorzeigen lassen',
+    23: '<strong>Was:</strong> Gibt es bezahlte Arbeitskräfte? (Nicht Familie oder unbezahlte Hilfe)<br><strong>Wie:</strong> Den Landwirt fragen'
+  }
+};
+const QUESTIONS = [{"n":1,"sec":"sec1","t":{"th":"พื้นที่เพาะปลูกของลูกค้าอยู่ในความเสี่ยงด้านอุทกภัยระดับใด","en":"The customer’s Farm is located in which TRIS risk zone?","de":"In welcher TRIS-Risikozone liegt der Betrieb des Kunden?"},"o":[{"v":"low","l":{"th":"ต่ำ","en":"Low","de":"Niedrig"}},{"v":"medium","l":{"th":"ปานกลาง","en":"Medium","de":"Mittel"}},{"v":"high","l":{"th":"สูง","en":"High","de":"Hoch"}}],"ind":[1]},{"n":2,"sec":"sec1","t":{"th":"พื้นที่เพาะปลูกของลูกค้ามีความเสี่ยงด้านภัยแล้งในระดับใด","en":"Does the customer have TRIS coverage?","de":"Ist der Kunde über TRIS versichert?"},"o":[{"v":"low","l":{"th":"ต่ำ","en":"Low","de":"Niedrig"}},{"v":"medium","l":{"th":"ปานกลาง","en":"Medium","de":"Mittel"}},{"v":"high","l":{"th":"สูง","en":"High","de":"Hoch"}}],"ind":[2]},{"n":3,"sec":"sec1","t":{"th":"ลูกค้ามีประกันภัยข้าวนาปีหรือไม่","en":"What is the drought risk of the customer's area?","de":"Wie hoch ist das Dürrerisiko im Gebiet des Kunden?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[6]},{"n":4,"sec":"sec1","t":{"th":"พื้นที่เพาะปลูกของลูกค้าเข้าถึงระบบชลประทานได้หรือไม่","en":"Does the customer have irrigation access?","de":"Hat der Kunde Zugang zu Bewässerung?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[1,2]},{"n":5,"sec":"sec1","t":{"th":"ลูกค้าที่ทำนาปรัง สามารถเข้าถึงระบบชลประทานได้หรือไม่","en":"Does the customer have irrigation access for off-season rice?","de":"Hat der Kunde Zugang zu Bewässerung für Trockenzeitreis?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[1]},{"n":6,"sec":"sec1","t":{"th":"พื้นที่เพาะปลูกของเกษตรกรนั้นถูกแปลงสภาพก่อนปี 2552 หรือไม่","en":"Have the customer's fields been converted before 2009?","de":"Wurden die Felder des Kunden vor 2009 umgewandelt?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[13]},{"n":7,"sec":"sec2","t":{"th":"พื้นที่เพาะปลูกของเกษตรกรสามารถเดินทางเข้า-ออกได้สะดวกหรือไม่","en":"How is the customer's farm connected to the next commercial centres?","de":"Wie ist der Betrieb des Kunden an die nächsten Handelszentren angebunden?"},"o":[{"v":"dirt","l":{"th":"ถนนดินลูกรัง","en":"Dirt / laterite road","de":"Erd-/Lateritstraße"}},{"v":"one","l":{"th":"ถนนคอนกรีต/ถนนลาดยางเพียง 1 สาย","en":"1 concrete/asphalt road","de":"1 Beton-/Asphaltstraße"}},{"v":"multi","l":{"th":"ถนนคอนกรีต/ถนนลาดยางมากกว่า 1 สาย","en":"More than 1 concrete/asphalt road","de":"Mehr als 1 Beton-/Asphaltstraße"}},{"v":"good","l":{"th":"พื้นที่นาของลูกค้าเชื่อมต่อกับถนนหลายสาย ใกล้แหล่งรับซื้อผลผลิต และ/หรือร้านจำหน่ายปัจจัยการผลิตทางการเกษตร","en":"Multiple roads, close to buyers and/or input shops","de":"Mehrere Straßen, nahe Käufern und/oder Input-Geschäften"}}],"ind":[4]},{"n":8,"sec":"sec2","t":{"th":"ลูกค้าเก็บปัจจัยการผลิตไว้มากน้อยเพียงใดต่อการผลิตหนึ่งรอบ เช่น ปุ๋ย เมล็ดพันธุ์ ยาฆ่าแมลง เป็นต้น","en":"How much inputs does the customer keep as a buffer?","de":"Wie viele Betriebsmittel hält der Kunde als Reserve vor?"},"o":[{"v":"100","l":{"th":"100% ของที่ต้องใช้ในหนึ่งฤดูกาล","en":"100% of what they need for a season","de":"100 % des Bedarfs einer Saison"}},{"v":"50","l":{"th":"50% ของที่ต้องใช้ในหนึ่งฤดูกาล","en":"50% of what they need for a season","de":"50 % des Bedarfs einer Saison"}},{"v":"20","l":{"th":"20% ของที่ต้องใช้ในหนึ่งฤดูกาล","en":"20% of what they need for a season","de":"20 % des Bedarfs einer Saison"}},{"v":"0","l":{"th":"0% (ไม่มี)","en":"0% (none)","de":"0 % (keine)"}}],"ind":[4]},{"n":9,"sec":"sec2","t":{"th":"ลูกค้ามีพื้นที่เก็บข้าวมากน้อยเพียงใดต่อการผลิตหนึ่งรอบ","en":"How much harvested rice can the customer store?","de":"Wie viel geernteten Reis kann der Kunde lagern?"},"o":[{"v":"all","l":{"th":"เก็บได้ทั้งหมด","en":"Can store all","de":"Kann alles lagern"}},{"v":"half","l":{"th":"เก็บได้ครึ่งหนึ่ง","en":"Can store half","de":"Kann die Hälfte lagern"}},{"v":"some","l":{"th":"เก็บได้บางส่วน","en":"Can store some","de":"Kann einen Teil lagern"}},{"v":"none","l":{"th":"ไม่มีที่เก็บ/ขายทันที","en":"No storage / sell immediately","de":"Keine Lagerung / sofort verkaufen"}}],"ind":[4]},{"n":10,"sec":"sec3","t":{"th":"ลูกค้ามีใบรับรองมาตรฐานใด ๆ หรือไม่?","en":"Does the customer have any certificates?","de":"Hat der Kunde Zertifikate?"},"o":[{"v":"yes","l":{"th":"ใช่ (ข้ามคำถามที่ 11–18 และ 21–27)","en":"Yes (skips Q11–18 and Q21–27)","de":"Ja (überspringt F11–18 und F21–27)"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[10,7,9,11,12,13,14]},{"n":11,"sec":"sec4","t":{"th":"ลูกค้าใช้การปรับหน้าดินด้วยเลเซอร์ (LLL) หรือไม่?","en":"Does the customer use Laser Land Levelling?","de":"Nutzt der Kunde Laser-Planierung (LLL)?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[2,7,9,12]},{"n":12,"sec":"sec4","t":{"th":"ลูกค้าทำนาแบบเปียกสลับแห้ง (AWD) หรือไม่?","en":"Does the customer practice Alternate Wetting and Drying (AWD)?","de":"Wendet der Kunde abwechselndes Bewässern und Trocknen (AWD) an?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[2,7,9,12]},{"n":13,"sec":"sec4","t":{"th":"ลูกค้าปลูกข้าวแบบหว่านแห้งโดยตรง (DSR) หรือไม่?","en":"Does the customer practice Dry Direct Seeding of Rice (DSR)?","de":"Wendet der Kunde trockene Direktsaat (DSR) an?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[2,7,9]},{"n":14,"sec":"sec4","t":{"th":"ลูกค้าใช้การจัดการศัตรูพืชแบบผสมผสาน (IPM) หรือไม่?","en":"Does the customer practice Integrated Pest Management (IPM)?","de":"Wendet der Kunde integrierten Pflanzenschutz (IPM) an?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[9,11,12,13]},{"n":15,"sec":"sec4","t":{"th":"ลูกค้าใช้การจัดการธาตุอาหารพืชเฉพาะพื้นที่ (SSNM) หรือไม่?","en":"Does the customer practice Site-Specific Nutrient Management (SSNM)?","de":"Wendet der Kunde standortspezifisches Nährstoffmanagement (SSNM) an?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[7,9,11,12,13]},{"n":16,"sec":"sec4","t":{"th":"ลูกค้าจัดการฟางข้าวโดยไม่เผาหรือไม่?","en":"Does the customer practice non-burn straw management?","de":"Bewirtschaftet der Kunde das Stroh ohne Abbrennen?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[9,11]},{"n":17,"sec":"sec4","t":{"th":"ลูกค้าไถกลบฟางข้าวลงในดินหรือไม่?","en":"Does the customer integrate straw into the soil?","de":"Arbeitet der Kunde das Stroh in den Boden ein?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[12]},{"n":18,"sec":"sec4","t":{"th":"ลูกค้าปลูกพืชหมุนเวียนหรือไม่?","en":"Does the customer practice crop rotation?","de":"Praktiziert der Kunde Fruchtfolge?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[12]},{"n":19,"sec":"sec4","t":{"th":"ลูกค้าปลูกข้าวพันธุ์อายุสั้น (โตเร็ว) หรือไม่?","en":"Does the customer plant a short-duration (fast-growing) seed variety?","de":"Pflanzt der Kunde eine kurzlebige (schnellwachsende) Sorte?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[1]},{"n":20,"sec":"sec4","t":{"th":"ลูกค้าติดตามรายงานสภาพอากาศและติดต่อกับหน่วยงานท้องถิ่นหรือไม่?","en":"Does the customer follow weather reports and stay in touch with local authorities?","de":"Verfolgt der Kunde Wetterberichte und steht er mit den lokalen Behörden in Kontakt?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[5]},{"n":21,"sec":"sec4","t":{"th":"ลูกค้าจดบันทึกการใช้เมล็ดพันธุ์ ปุ๋ย และสารเคมีเป็นลายลักษณ์อักษร (“สมุดบันทึกฟาร์ม”) หรือไม่?","en":"Does the customer keep written records on seed, fertilizer and chemicals used (“farm diary”)?","de":"Führt der Kunde schriftliche Aufzeichnungen über Saatgut, Dünger und Chemikalien („Betriebstagebuch“)?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[11,13]},{"n":22,"sec":"sec4","t":{"th":"ลูกค้ามีการจัดทำบันทึกการใช้สารเคมีที่มีมาตรฐานและขึ้นทะเบียนกับกรมวิชาการเกษตร หรือไม่","en":"Do the records show that only genuine and registered products were used?","de":"Zeigen die Aufzeichnungen, dass nur echte und zugelassene Produkte verwendet wurden?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[11,13]},{"n":23,"sec":"sec5","t":{"th":"จ้างคนงานช่วยทำการเกษตรหรือไม่","en":"Does the customer employ workers?","de":"Beschäftigt der Kunde Arbeitskräfte?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่ (ข้ามคำถามที่ 24–27)","en":"No (skips Q24–27)","de":"Nein (überspringt F24–27)"}}],"ind":[14]},{"n":24,"sec":"sec5","t":{"th":"ไม่มีประวัติการร้องเรียนจากการจ้างงาน ไม่มีการจ้างแรงงานเด็ก และจ่ายค่าจ้างตามค่าแรงขั้นต่ำ ใช่หรือไม่","en":"Can the customer show contracts, copies of ID documents and payment receipts of workers?","de":"Kann der Kunde Verträge, Ausweiskopien und Lohnbelege der Arbeitskräfte vorlegen?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[14]},{"n":25,"sec":"sec5","t":{"th":"ไม่การร้องเรียนจากการจ้างงาน ไม่มีการจ้างแรงงานเด็ก และจ่ายค่าจ้างตามค่าแรงขั้นต่ำ ใช่หรือไม่","en":"Do the records show no child labour, minimum wage and no complaints?","de":"Zeigen die Unterlagen keine Kinderarbeit, Mindestlohn und keine Beschwerden?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[14]},{"n":26,"sec":"sec5","t":{"th":"สอนลูกจ้างให้ใช้การใช้สารเคมีอย่างถูกวิธี และใช้เครื่องจักรอย่างปลอดภัย ใช่หรือไม่","en":"Has the customer provided training to workers on safe handling of chemicals and machinery?","de":"Hat der Kunde die Arbeitskräfte im sicheren Umgang mit Chemikalien und Maschinen geschult?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[14]},{"n":27,"sec":"sec5","t":{"th":"มีการจัดการอุปกรณ์ป้องกันส่วนบุคคล (ชุด PPE) และ/หรือ การใช้เครื่องจักรที่ปลอดภัยต่อลูกจ้างหรือไม่","en":"Is the machinery safe, and does the customer provide personal protective equipment (PPE)?","de":"Sind die Maschinen sicher und stellt der Kunde persönliche Schutzausrüstung (PSA) bereit?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[14]},{"n":28,"sec":"sec6","t":{"th":"พื้นที่เพาะปลูกของลูกค้ามีการขุดบ่อบาดาลหรือไม่","en":"Does the customer’s farm have a groundwater well?","de":"Hat der Betrieb des Kunden einen Grundwasserbrunnen?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[2]},{"n":29,"sec":"sec6","t":{"th":"มีสระหรืออ่างเก็บน้ำที่กักน้ำได้เพียงพอสำหรับช่วงฝนทิ้งช่วงหรือไม่","en":"Can the farm store significant amounts of water?","de":"Kann der Betrieb nennenswerte Wassermengen speichern?"},"o":[{"v":"yes","l":{"th":"ใช่","en":"Yes","de":"Ja"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[2]},{"n":30,"sec":"sec6","t":{"th":"พื้นที่เพาะปลูกของลูกค้าไม่ต้องสูบน้ำในการทำเกษตรกรรมใช่หรือไม่","en":"The customer’s farm does not require pumping for irrigation?","de":"Benötigt der Betrieb des Kunden kein Pumpen für die Bewässerung?"},"o":[{"v":"yes","l":{"th":"ใช่ (ข้ามคำถามที่ 31–32)","en":"Yes (skips Q31–32)","de":"Ja (überspringt F31–32)"}},{"v":"no","l":{"th":"ไม่ใช่","en":"No","de":"Nein"}}],"ind":[3,8]},{"n":31,"sec":"sec6","t":{"th":"การสูบน้ำโดยใช้พลังงานไฟฟ้าของรัฐ กับพลังงานหมุนเวียน และ/หรือน้ำมัน อยู่ในสัดส่วนใดในการทำเกษตรกรรม (0% เท่ากับ ใช้ไฟฟ้าของรัฐทั้งหมด)","en":"How much of the pumping can be done without grid electricity?","de":"Welcher Anteil des Pumpens ist ohne Netzstrom möglich?"},"o":[{"v":"0","l":{"th":"0%","en":"0%","de":"0 %"}},{"v":"25","l":{"th":"25%","en":"25%","de":"25 %"}},{"v":"50","l":{"th":"50%","en":"50%","de":"50 %"}},{"v":"75","l":{"th":"75%","en":"75%","de":"75 %"}},{"v":"100","l":{"th":"100%","en":"100%","de":"100 %"}}],"ind":[3]},{"n":32,"sec":"sec6","t":{"th":"การสูบน้ำโดยใช้พลังงานหมุนเวียน เช่น ปั๊มน้ำพลังแสงอาทิตย์ คิดเป็นสัดส่วนเท่าใดในการทำเกษตรกรรม (0% เท่ากับไม่มีการใช้พลังงานหมุนเวียน)","en":"How much of the pumping can be done using only renewable energy?","de":"Welcher Anteil des Pumpens ist nur mit erneuerbarer Energie möglich?"},"o":[{"v":"0","l":{"th":"0%","en":"0%","de":"0 %"}},{"v":"25","l":{"th":"25%","en":"25%","de":"25 %"}},{"v":"50","l":{"th":"50%","en":"50%","de":"50 %"}},{"v":"75","l":{"th":"75%","en":"75%","de":"75 %"}},{"v":"100","l":{"th":"100%","en":"100%","de":"100 %"}}],"ind":[8]}];
+const answers = {};
+
+const QSEC = {
+  sec1: { th: '1) ที่ตั้งและความเสี่ยงด้านสภาพภูมิอากาศ (คำถามที่ 1–6)', en: '1) Location and climate risk (Q1–6)', de: '1) Standort und Klimarisiko (F1–6)' },
+  sec2: { th: '2) ห่วงโซ่อุปทาน (คำถามที่ 7–9)', en: '2) Supply chain (Q7–9)', de: '2) Lieferkette (F7–9)' },
+  sec3: { th: '3) ใบรับรองมาตรฐาน (คำถามที่ 10)', en: '3) Certificates (Q10)', de: '3) Zertifikate (F10)' },
+  sec4: { th: '4) วิธีการทำนา (คำถามที่ 11–22)', en: '4) Farming practices (Q11–22)', de: '4) Anbaupraktiken (F11–22)' },
+  sec5: { th: '5) คนงาน (คำถามที่ 23–27)', en: '5) Workers (Q23–27)', de: '5) Arbeitskräfte (F23–27)' },
+  sec6: { th: '6) น้ำและการสูบน้ำ (คำถามที่ 28–32)', en: '6) Water and pumping (Q28–32)', de: '6) Wasser und Pumpen (F28–32)' }
+};
+const QTXT = {
+  th: { intro: 'ตอบคำถาม 32 ข้อจากแบบฟอร์ม ระบบจะคำนวณคะแนนตัวชี้วัดทั้ง 14 ข้อให้อัตโนมัติ', progress: 'ตอบแล้ว', of: 'จาก', qs: 'ข้อ',
+        skipped: 'ข้ามตามเงื่อนไขของแบบฟอร์ม', certYes: 'ข้ามเพราะมีใบรับรอง – นับเป็น “ใช่”', yesWord: 'ใช่', affects: 'มีผลต่อตัวชี้วัด', indTitle: 'คะแนนตัวชี้วัด (คำนวณจากคำตอบ)', qPrefix: 'คำถามที่',
+        rule: 'หากมีใบรับรอง (คำถามที่ 10 = ใช่) ระบบจะข้ามคำถามที่ 11–18 และ 21–27 และนับคำตอบเป็น “ใช่” คำถามที่ 19 และ 20 ยังต้องตอบ · คำถามที่ยังไม่ตอบจะนับเป็นคำตอบที่ได้คะแนนต่ำสุด (เช่น “ไม่ใช่”, 0% หรือความเสี่ยง “สูง”) คะแนนจึงเริ่มจากความเสี่ยงสูงสุด และลดลงเมื่อตอบคำถาม',
+        riskInit: '<h4>รายละเอียดความเสี่ยง</h4><p>กรุณาตอบคำถาม แล้วกดคำนวณ</p>', ansSheet: 'คำตอบ', colQ: 'คำถาม', colA: 'คำตอบ',
+        noAnswers: 'ข้อมูลที่บันทึกไว้นี้มีเพียงคะแนนตัวชี้วัด (บันทึกจากแบบประเมินเดิม) ไม่มีคำตอบรายข้อ' },
+  en: { intro: 'Answer the 32 questions from the form. The 14 indicator scores are calculated automatically.', progress: 'Answered', of: 'of', qs: 'questions',
+        skipped: 'Skipped by the form’s branching', certYes: 'Skipped because of the certificate – counts as “Yes”', yesWord: 'Yes', affects: 'Affects indicator', indTitle: 'Indicator scores (calculated from the answers)', qPrefix: 'Question',
+        rule: 'If the customer has a certificate (Q10 = Yes), Q11–18 and Q21–27 are skipped and count as “Yes”. Q19 and Q20 are still asked. · Unanswered questions count as the lowest-scoring answer (e.g. “No”, 0% or “High” risk), so the score starts at the highest risk and only goes down as questions are answered.',
+        riskInit: '<h4>Risk details</h4><p>Please answer the questions, then calculate.</p>', ansSheet: 'Answers', colQ: 'Question', colA: 'Answer',
+        noAnswers: 'This saved record only contains indicator scores (saved from the original assessment), not the individual answers.' },
+  de: { intro: 'Beantworten Sie die 32 Fragen aus dem Formular. Die 14 Indikatorwerte werden automatisch berechnet.', progress: 'Beantwortet', of: 'von', qs: 'Fragen',
+        skipped: 'Durch die Verzweigung des Formulars übersprungen', certYes: 'Wegen des Zertifikats übersprungen – zählt als „Ja“', yesWord: 'Ja', affects: 'Wirkt auf Indikator', indTitle: 'Indikatorwerte (aus den Antworten berechnet)', qPrefix: 'Frage',
+        rule: 'Hat der Kunde ein Zertifikat (F10 = Ja), werden F11–18 und F21–27 übersprungen und zählen als „Ja“. F19 und F20 werden weiterhin gefragt. · Unbeantwortete Fragen zählen als die Antwort mit dem niedrigsten Wert (z. B. „Nein“, 0 % oder Risiko „Hoch“); der Wert startet also beim höchsten Risiko und sinkt erst durch gegebene Antworten.',
+        riskInit: '<h4>Risikodetails</h4><p>Bitte beantworten Sie die Fragen und berechnen Sie dann.</p>', ansSheet: 'Antworten', colQ: 'Frage', colA: 'Antwort',
+        noAnswers: 'Dieser Datensatz enthält nur Indikatorwerte (aus der ursprünglichen Bewertung), keine Einzelantworten.' }
+};
+const IND_SHORT = {
+  th: ['ที่ตั้ง','น้ำ','พลังงาน','ห่วงโซ่อุปทาน','ข้อมูล/เตือนภัย','ประกันภัย','GHG','พลังงานหมุนเวียน ×2','ทรัพยากร','ผลิตภัณฑ์ยั่งยืน ×2','มลพิษ ×2','การใช้ที่ดิน','ความหลากหลายทางชีวภาพ ×2','แรงงาน'],
+  en: ['Location','Water','Energy','Supply chain','Early warning','Insurance','GHG','Renewable energy ×2','Resources','Sustainable products ×2','Pollution ×2','Land use','Biodiversity ×2','Workers'],
+  de: ['Standort','Wasser','Energie','Lieferkette','Frühwarnung','Versicherung','THG','Erneuerbare Energie ×2','Ressourcen','Nachhaltige Produkte ×2','Verschmutzung ×2','Landnutzung','Biodiversität ×2','Arbeitskräfte']
+};
+
+// Points (same defaults as the "Points" sheet of the scoring workbook)
+const PTS = {
+  trisZone: { high: 0, medium: 0.25, low: 0.5 }, irr1: 0.25, off: 0.25, shortVar: 0.25,
+  drought: { high: -0.25, medium: 0, low: 0.25 }, irr2: 0.5, well: 0.25, lll2: 0.25, awd2: 0.25, dsr2: 0.25, storage: 0.25,
+  road: { 1: 0.25, 2: 0.5, 3: 0.75, 4: 1 }, bufNeed: { 1: 1, 2: 0.5, 3: 0.2 }, bufPts: 0.25, harvPts: 0.25,
+  weather: 0.25, nds: 0.25, tris: 0.25,
+  awd7: 0.5, dsr7: 0.5, combo7: 1,
+  water9: 0.25, ssnm9: 0.25, ipm9: 0.25, burn9: 0.25,
+  diary11: 0.25, ipm11: 0.25, ssnm11: 0.25, burn11: 0.5,
+  each12: 0.25, diary13: 0.25, ipm13: 0.5, ssnm13: 0.5, each14: 0.25, noWorkers14: 1
+};
+// Questions each indicator depends on
+const IND_DEPS = {
+  1: [1, 4, 5, 19], 2: [3, 4, 11, 12, 13, 28, 29], 3: [30, 31], 4: [7, 8, 9], 5: [20], 6: [2],
+  7: [10, 11, 12, 13, 15], 8: [30, 32], 9: [10, 11, 12, 13, 14, 15, 16], 10: [10],
+  11: [10, 14, 15, 16, 21, 22], 12: [10, 11, 12, 14, 15, 17, 18], 13: [6, 10, 14, 15, 21, 22], 14: [10, 23, 24, 25, 26, 27]
+};
+
+function qLang() { return (typeof currentLang !== 'undefined' && QTXT[currentLang]) ? currentLang : 'th'; }
+
+function certSkipped(n) { return answers[10] === 'yes' && ((n >= 11 && n <= 18) || (n >= 21 && n <= 27)); }
+function hiddenQuestions() {
+  const h = new Set();
+  if (answers[7] === '4') { h.add(8); h.add(9); }
+  if (answers[10] === 'yes') for (let i = 11; i <= 27; i++) if (i !== 19 && i !== 20) h.add(i);   // Q19, Q20 stay
+  if (answers[23] === 'no') for (let i = 24; i <= 27; i++) h.add(i);
+  if (answers[30] === 'yes') { h.add(31); h.add(32); }
+  return h;
+}
+
+function computeIndicators() {
+  const hid = hiddenQuestions();
+  const cert = answers[10] === 'yes';
+  const vis = n => !hid.has(n);
+  // An unanswered question counts as its lowest-scoring answer, so a customer starts at the highest risk
+  // and only answers that are actively given reduce the risk.
+  const WORST = { 1: 'high', 2: 'high', 7: 'dirt', 8: '0', 9: 'none', 23: 'yes', 31: '0', 32: '0' };   // all others: 'no'
+  const val = n => (vis(n) && answers[n] !== undefined) ? answers[n] : (WORST[n] || 'no');
+  const yes = n => val(n) === 'yes' ? 1 : 0;
+  // skipped by a certificate counts as yes (except Q19, Q20)
+  const yc = n => (cert && hid.has(n) && ((n >= 11 && n <= 18) || (n >= 21 && n <= 27))) ? 1 : yes(n);   // skipped by certificate = yes
+  const pct = n => Number(val(n)) / 100;
+  const clip = v => Math.max(0, Math.min(1, v));
+  const lll = yc(11), awd = yc(12), dsr = yc(13), ipm = yc(14), ssnm = yc(15), burn = yc(16);
+  const anyWater = (lll + awd + dsr) > 0;
+  const roadMap = { dirt: 1, one: 2, multi: 3, good: 4, '1': 1, '2': 2, '3': 3, '4': 4 };
+  const road = roadMap[val(7)] || 0;
+  const storeMap = { all: 100, half: 50, some: 25, none: 0, '100': 100, '50': 50, '25': 25, '0': 0 };
+  const storePct = (storeMap[val(9)] !== undefined) ? storeMap[val(9)] / 100 : (Number(val(9)) / 100 || 0);
+  const out = {};
+  out[1] = clip(PTS.trisZone[val(1)] + PTS.irr1 * yes(4) + PTS.off * yes(5) + PTS.shortVar * yes(19));
+  out[2] = clip(PTS.drought[val(2)] + PTS.irr2 * yes(4) + PTS.well * yes(28) + PTS.lll2 * lll + PTS.awd2 * awd + PTS.dsr2 * dsr
+               + (yes(29) && anyWater ? PTS.storage : 0));
+  out[3] = yes(30) ? 1 : clip(pct(31));
+  if (road === 0) out[4] = 0;
+  else if (road === 4) out[4] = PTS.road[4];
+  else out[4] = clip(PTS.road[road] + (pct(8) >= PTS.bufNeed[road] ? PTS.bufPts : 0) + (storePct >= PTS.bufNeed[road] ? PTS.harvPts : 0));
+  out[5] = clip(PTS.weather * yes(20));
+  out[6] = clip(PTS.nds + PTS.tris * yes(3));
+  out[7] = clip(PTS.awd7 * awd + PTS.dsr7 * dsr + (lll && awd && ssnm ? PTS.combo7 : 0));
+  out[8] = yes(30) ? 1 : clip(pct(32));
+  out[9] = clip((anyWater ? PTS.water9 : 0) + PTS.ssnm9 * ssnm + PTS.ipm9 * ipm + PTS.burn9 * burn);
+  out[10] = cert ? 1 : 0;
+  const diaryGen = yc(21) * yc(22);
+  out[11] = clip(PTS.diary11 * diaryGen + PTS.ipm11 * ipm + PTS.ssnm11 * ssnm + PTS.burn11 * burn);
+  out[12] = clip(PTS.each12 * (awd + lll + yc(17) + ipm + ssnm + yc(18)));
+  out[13] = val(6) === 'no' ? 0 : clip(PTS.diary13 * diaryGen + PTS.ipm13 * ipm + PTS.ssnm13 * ssnm);
+  const emp = cert ? 1 : yes(23);
+  out[14] = emp ? clip(PTS.each14 * (yc(24) + yc(25) + yc(26) + yc(27))) : PTS.noWorkers14;
+  const result = {};
+  for (let i = 1; i <= 14; i++) result[i] = Math.round(out[i] * 100) / 100;
+  return result;
+}
+
+function applyAnswersToScores() {
+  const res = computeIndicators();
+  for (let i = 1; i <= 14; i++) {
+    const badge = document.getElementById('badge' + i);
+    if (res[i] !== undefined) {
+      scores[i] = res[i];
+      if (badge) { badge.textContent = res[i].toFixed(2); badge.classList.add('has-score'); }
+    } else {
+      delete scores[i];
+      if (badge) { badge.textContent = '–'; badge.classList.remove('has-score'); }
+    }
+  }
+}
+
+function allQuestionsAnswered() {
+  const hid = hiddenQuestions();
+  return QUESTIONS.every(q => hid.has(q.n) || answers[q.n] !== undefined);
+}
+
+function renderQuestions() {
+  const lang = qLang(), T = QTXT[lang];
+  const box = document.getElementById('questionList');
+  if (!box) return;
+  const hid = hiddenQuestions();
+  let html = '', sec = '';
+  QUESTIONS.forEach(q => {
+    if (q.sec !== sec) { sec = q.sec; html += '<div class="q-section">' + QSEC[sec][lang] + '</div>'; }
+    const skipped = hid.has(q.n);
+    const chosen = answers[q.n];
+    const chosenLbl = chosen !== undefined ? (q.o.find(o => o.v === chosen) || {}).l : null;
+    const help = (QHELP[lang] && QHELP[lang][q.n]) ? QHELP[lang][q.n] : '';
+    html += '<div class="qcard' + (skipped ? ' skipped' : '') + (chosen !== undefined && !skipped ? ' answered' : '') + '" id="q' + q.n + '">' +
+      '<div class="qcard-head"><span class="indicator-num">' + q.n + '</span><span class="qcard-title">' + q.t[lang] + '</span>' +
+      '<span class="score-badge' + ((chosen !== undefined && !skipped) || certSkipped(q.n) ? ' has-score' : '') + '">' + (certSkipped(q.n) ? T.yesWord : skipped ? '–' : (chosenLbl ? chosenLbl[lang].replace(/\s*\(.*\)$/, '') : '?')) + '</span></div>';
+    if (help && !skipped) {
+      html += '<div class="guidance" style="margin:.4rem 0 .6rem;font-size:.8rem;">' + help + '</div>';
+    }
+    if (skipped) {
+      html += '<div class="qcard-skip">' + (certSkipped(q.n) ? T.certYes : T.skipped) + '</div>';
+    } else {
+      html += '<div class="q-options">' + q.o.map(o =>
+        '<div class="q-opt' + (o.v === chosen ? ' selected' : '') + '" data-q="' + q.n + '" data-v="' + o.v + '">' + o.l[lang] + '</div>').join('') + '</div>';
+    }
+    html += '<div class="qcard-ind">' + T.affects + ': ' + q.ind.join(', ') + '</div></div>';
+  });
+  box.innerHTML = html;
+  const hidN = QUESTIONS.filter(q => hid.has(q.n)).length;
+  const total = QUESTIONS.length - hidN;
+  const done = QUESTIONS.filter(q => !hid.has(q.n) && answers[q.n] !== undefined).length;
+  const pr = document.getElementById('qProgress');
+  if (pr) pr.textContent = T.progress + ' ' + done + ' ' + T.of + ' ' + total + ' ' + T.qs;
+  const intro = document.getElementById('qIntro'); if (intro) intro.textContent = T.intro;
+  const rule = document.getElementById('qRule'); if (rule) rule.textContent = T.rule;
+  const it = document.getElementById('indChipsTitle'); if (it) it.textContent = T.indTitle;
+  for (let i = 1; i <= 14; i++) { const el = document.getElementById('indName' + i); if (el) el.textContent = IND_SHORT[lang][i - 1]; }
+}
+
+function answerQuestion(n, v) {
+  if (answers[n] === v) delete answers[n]; else answers[n] = v;   // click again to clear
+  renderQuestions();
+  calculate();
+}
+
+// Re-render the questions when the language changes (replaces the original indicator-body translation)
+function translateIndicatorBodies(lang) { renderQuestions(); }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('questionList');
+  if (!box) return;
+  box.addEventListener('click', e => {
+    const opt = e.target.closest('.q-opt');
+    if (!opt) return;
+    e.preventDefault();
+    answerQuestion(Number(opt.dataset.q), opt.dataset.v);
+  });
+  renderQuestions();
+});
+// ========== END QUESTIONNAIRE ==========
+
+
+// ========== EXTRA TRANSLATIONS (texts the original page left in Thai) ==========
+const UI = {
+  th: {
+    locale: 'th-TH', ha: 'เฮกตาร์', rai: 'ไร่', haNote: '1 เฮกตาร์ = 6.25 ไร่',
+    autoNote: 'ระบบจะตั้งค่าให้อัตโนมัติตามประเภทพืช แต่คุณสามารถ<strong>เปลี่ยนเอง</strong>ได้',
+    ddLbl: 'ESG DD:', matrixLbl: 'เมทริกซ์:', posMatrix: 'ตำแหน่งบนเมทริกซ์ (ค่าเฉลี่ย):', clickToggle: 'คลิกเพื่อย่อ/ขยาย', ddLabel: 'ESG DD Score (0–6) · 0 = ความเสี่ยงต่ำสุด · 6 = ความเสี่ยงสูงสุด',
+    catA: 'ก. กายภาพ', catB: 'ข. เปลี่ยนผ่าน', catC: 'ค. สิ่งแวดล้อม/สังคม',
+    matrixPosLbl: 'ตำแหน่งบนเมทริกซ์ = (Sector Score + ESG DD Score) ÷ 2',
+    posSector: 'Sector Score (แกน Y):', posDd: 'ESG DD Score (แกน X):', coord: 'พิกัดโดยประมาณ:', grid: ' บนตาราง 6×6',
+    blueDot: 'จุดสีน้ำเงินบนตาราง = ตำแหน่งของเกษตรกรรายนี้', matrixPos: 'ตำแหน่งบนเมทริกซ์ (0–6)',
+    notesHeader: 'หมายเหตุ / หลักฐานประกอบ (สำหรับเจ้าหน้าที่)',
+    notesFoot: 'คะแนนที่ใช้: <strong>0 / 0.25 / 0.5 / 0.75 / 1.0</strong> (ตามแนวทางการให้คะแนน – 0 = ไม่มีมาตรการ) · เน้นภาคเกษตร (ข้าว) · อ้างอิงเอกสารแนวทางการให้คะแนนเฉพาะประเภทลูกค้า',
+    resultsNote: 'ESG DD Score = 6 − 6 × ค่าเฉลี่ยถ่วงน้ำหนักของคะแนนตัวชี้วัด 14 ข้อ (ตัวชี้วัด 8, 10, 11, 13 น้ำหนัก×2) · ตำแหน่งบนเมทริกซ์ = (Sector Score + ESG DD Score) ÷ 2',
+    footer: 'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.) · แบบประเมิน ESG DD สำหรับเกษตรกรผู้ปลูกข้าวรายย่อย (ฉบับแบบสอบถาม 32 ข้อ)<br>คะแนน 0 / 0.25 / 0.5 / 0.75 / 1.0 · ภาคเกษตร (ข้าว S1) · อ้างอิงแนวทางการให้คะแนนเฉพาะประเภทลูกค้า + คู่มือ ESG Risk Radar ธ.ก.ส. (ร่าง)',
+    mbPng: 'บันทึก PNG', mbPrint: 'พิมพ์',
+    agriGroups: ['—— ข้าว ——', '—— พืชไร่ / พืชสวน ——', '—— ปศุสัตว์ / ประมง / อื่นๆ ——'],
+    sectorGroups: ['—— ข้าว (แนะนำ) ——', '—— พืชไร่ / พืชสวน ——', '—— ปศุสัตว์ / ประมง / อื่นๆ ——', '—— เลือกเอง (0–6) ——'],
+    notAssessed: 'ยังไม่ประเมิน',
+    mitInit: '<h4>มาตรการลดความเสี่ยง / การสนับสนุนลูกค้า (ภาคเกษตร)</h4><p>ผลจะแสดงหลังการคำนวณ</p>',
+    radarSet: 'คะแนน ESG ของเกษตรกร', radarTip: 'คะแนน: ', radarNone: 'ยังไม่ให้คะแนน',
+    cifNotReadySave: '❌ ระบบบันทึกยังไม่พร้อม (ยังไม่ได้เชื่อมต่อฐานข้อมูล) — ลองรีเฟรชหน้า', cifNeedSave: 'กรุณากรอก CIF หรือเลขที่สัญญาก่อนบันทึก',
+    cifSaving: 'กำลังบันทึก...', cifSaved: '✅ บันทึกสำเร็จ สำหรับ CIF: ', cifSaveFail: '❌ บันทึกไม่สำเร็จ: ',
+    cifNotReadyLoad: '❌ ระบบโหลดยังไม่พร้อม (ยังไม่ได้เชื่อมต่อฐานข้อมูล) — ลองรีเฟรชหน้า', cifNeedLoad: 'กรุณากรอก CIF ที่ต้องการโหลด',
+    cifLoading: 'กำลังโหลดข้อมูล...', cifNotFound: 'ไม่พบข้อมูลสำหรับ CIF นี้ — สามารถกรอกใหม่แล้วกดบันทึกได้',
+    cifLoaded: '✅ โหลดข้อมูลสำเร็จ (บันทึกล่าสุด: ', cifLoadFail: '❌ โหลดไม่สำเร็จ: ',
+    pngTitle: 'ธ.ก.ส. · ผลการประเมิน ESG DD (เกษตรกรผู้ปลูกข้าว)', pngSub: 'เอกสารสำหรับระบุตัวตนผู้ประเมินและเกษตรกร',
+    pngName: 'ชื่อ-นามสกุล เกษตรกร', pngLoan: 'เลขที่สัญญา / รหัสลูกค้า', pngLoc: 'จังหวัด / อำเภอ', pngArea: 'พื้นที่',
+    pngDate: 'วันที่ประเมิน', pngOfficer: 'เจ้าหน้าที่สินเชื่อ', pngAgri: 'ประเภทพืช / กิจกรรม',
+    pngFoot: 'ส่งออกเมื่อ ', pngBank: 'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)',
+    pngAlert: 'บันทึกภาพ PNG แล้ว\n\n• iPhone: เปิดรูปใน Files/Photos แล้วกดแชร์ได้\n• Android: รูปจะอยู่ในดาวน์โหลด/แกลเลอรี',
+    xTitle: 'แบบประเมิน ESG DD – เกษตรกรผู้ปลูกข้าว (ธ.ก.ส.)', xExported: 'วันที่ส่งออก', xName: '1. ชื่อ-นามสกุล', xLoc: '2. จังหวัด / อำเภอ',
+    xRai: '3. พื้นที่ (ไร่)', xHa: '3.1 พื้นที่ (เฮกตาร์)', xOfficer: '4. ชื่อเจ้าหน้าที่ / สำนักงาน', xLoan: 'เลขที่สัญญา / รหัสลูกค้า',
+    xDate: 'วันที่ประเมิน', xAgri: '5. ประเภทพืช / กิจกรรมเกษตร', xSector: '6. คะแนนภาคเศรษฐกิจ (Sector ESG Score)',
+    xDdScore: 'ESG DD Score (0–6)', xMatrix: 'ตำแหน่งบนเมทริกซ์ (ค่าเฉลี่ยของ Sector Score และ ESG DD Score)', xA: 'ก. กายภาพ (เฉลี่ย)', xB: 'ข. เปลี่ยนผ่าน (เฉลี่ย)', xC: 'ค. สิ่งแวดล้อม/สังคม (เฉลี่ย)',
+    xZone: '8. ตำแหน่งบน ESG Risk Radar (โซน)', xRisk: 'รายละเอียดความเสี่ยง', xMit: 'มาตรการลดความเสี่ยง (ง่าย → ยาก)', xAction: 'แนวทางดำเนินการเพิ่มเติม',
+    xNotes: 'หมายเหตุ / หลักฐาน', xNo: 'ลำดับ', xInd: 'ตัวชี้วัด', xScore: 'คะแนน', xWeight: 'น้ำหนัก', xRemark: 'หมายเหตุ',
+    xWeightNote: 'ตัวชี้วัด 8, 10, 11, 13 มีน้ำหนัก ×2 ในการคำนวณ ESG DD Score', xSheet1: 'สรุปผลประเมิน', xSheet2: 'คะแนนรายตัวชี้วัด',
+    indNames: null
+  },
+  en: {
+    locale: 'en-GB', ha: 'hectare', rai: 'rai', haNote: '1 hectare = 6.25 rai',
+    autoNote: 'Set automatically from the crop type, but you can <strong>change it</strong> yourself',
+    ddLbl: 'ESG DD:', matrixLbl: 'Matrix:', posMatrix: 'Matrix position (average):', clickToggle: 'Click to collapse/expand', ddLabel: 'ESG DD Score (0–6) · 0 = lowest risk · 6 = highest risk',
+    catA: 'A. Physical', catB: 'B. Transition', catC: 'C. Environmental/social',
+    matrixPosLbl: 'Matrix position = (Sector Score + ESG DD Score) ÷ 2',
+    posSector: 'Sector Score (Y axis):', posDd: 'ESG DD Score (X axis):', coord: 'Approximate coordinates:', grid: ' on the 6×6 grid',
+    blueDot: 'Blue dot on the grid = this farmer’s position', matrixPos: 'Position on the matrix (0–6)',
+    notesHeader: 'Notes / supporting evidence (for the loan officer)',
+    notesFoot: 'Scores used: <strong>0 / 0.25 / 0.5 / 0.75 / 1.0</strong> (per the scoring guidance – 0 = no measures) · focus on agriculture (rice) · based on the customer-specific scoring guidance',
+    resultsNote: 'ESG DD Score = 6 − 6 × weighted average of the 14 indicator scores (indicators 8, 10, 11, 13 count double) · Matrix position = (Sector Score + ESG DD Score) ÷ 2',
+    footer: 'Bank for Agriculture and Agricultural Cooperatives (BAAC) · ESG DD assessment for smallholder rice farmers (32-question version)<br>Scores 0 / 0.25 / 0.5 / 0.75 / 1.0 · agriculture (rice S1) · based on the customer-specific scoring guidance + BAAC ESG Risk Radar manual (draft)',
+    mbPng: 'Save PNG', mbPrint: 'Print',
+    agriGroups: ['—— Rice ——', '—— Field crops / horticulture ——', '—— Livestock / fishery / other ——'],
+    sectorGroups: ['—— Rice (recommended) ——', '—— Field crops / horticulture ——', '—— Livestock / fishery / other ——', '—— Choose yourself (0–6) ——'],
+    notAssessed: 'Not yet assessed',
+    mitInit: '<h4>Risk mitigation / customer support (agriculture)</h4><p>Results appear after the calculation</p>',
+    radarSet: 'Farmer’s ESG scores', radarTip: 'Score: ', radarNone: 'not scored yet',
+    cifNotReadySave: '❌ Saving is not available (no database connected yet) — try reloading the page', cifNeedSave: 'Please enter the CIF or contract number before saving',
+    cifSaving: 'Saving...', cifSaved: '✅ Saved for CIF: ', cifSaveFail: '❌ Saving failed: ',
+    cifNotReadyLoad: '❌ Loading is not available (no database connected yet) — try reloading the page', cifNeedLoad: 'Please enter the CIF to load',
+    cifLoading: 'Loading...', cifNotFound: 'No record found for this CIF — you can fill in the form and save it',
+    cifLoaded: '✅ Loaded (last saved: ', cifLoadFail: '❌ Loading failed: ',
+    pngTitle: 'BAAC · ESG DD assessment result (rice farmer)', pngSub: 'Identifies the assessing officer and the farmer',
+    pngName: 'Farmer’s name', pngLoan: 'Contract no. / customer ID', pngLoc: 'Province / district', pngArea: 'Area',
+    pngDate: 'Assessment date', pngOfficer: 'Loan officer', pngAgri: 'Crop / activity',
+    pngFoot: 'Exported ', pngBank: 'Bank for Agriculture and Agricultural Cooperatives (BAAC)',
+    pngAlert: 'PNG image saved\n\n• iPhone: open it in Files/Photos to share it\n• Android: the image is in Downloads/Gallery',
+    xTitle: 'ESG DD assessment – rice farmer (BAAC)', xExported: 'Exported', xName: '1. Name', xLoc: '2. Province / district',
+    xRai: '3. Area (rai)', xHa: '3.1 Area (hectares)', xOfficer: '4. Officer / branch', xLoan: 'Contract no. / customer ID',
+    xDate: 'Assessment date', xAgri: '5. Crop / agricultural activity', xSector: '6. Sector ESG Score',
+    xDdScore: 'ESG DD Score (0–6)', xMatrix: 'Matrix position (average of Sector Score and ESG DD Score)', xA: 'A. Physical (average)', xB: 'B. Transition (average)', xC: 'C. Environmental/social (average)',
+    xZone: '8. Position on the ESG Risk Radar (zone)', xRisk: 'Risk details', xMit: 'Risk mitigation (easy → hard)', xAction: 'Further action',
+    xNotes: 'Notes / evidence', xNo: 'No.', xInd: 'Indicator', xScore: 'Score', xWeight: 'Weight', xRemark: 'Note',
+    xWeightNote: 'Indicators 8, 10, 11 and 13 count double in the ESG DD Score', xSheet1: 'Summary', xSheet2: 'Indicator scores',
+    indNames: ['1. Geographic location and site protection', '2. Water supply resilience', '3. Energy supply resilience', '4. Supply chain resilience',
+      '5. Information and early warning systems', '6. Adequate insurance and recovery support', '7. Reducing CO₂ and greenhouse gas emissions (GHG)',
+      '8. Renewable energy (weight ×2)', '9. Resource efficiency', '10. Sustainable products / certificates (weight ×2)', '11. Pollution and emissions (weight ×2)',
+      '12. Sustainable land use', '13. Biodiversity protection (weight ×2)', '14. Health, safety and workers’ rights']
+  },
+  de: {
+    locale: 'de-DE', ha: 'Hektar', rai: 'Rai', haNote: '1 Hektar = 6,25 Rai',
+    autoNote: 'Wird anhand der Kulturart automatisch gesetzt, kann aber <strong>manuell geändert</strong> werden',
+    ddLbl: 'ESG DD:', matrixLbl: 'Matrix:', posMatrix: 'Matrixposition (Durchschnitt):', clickToggle: 'Zum Ein-/Ausklappen klicken', ddLabel: 'ESG DD Score (0–6) · 0 = niedrigstes Risiko · 6 = höchstes Risiko',
+    catA: 'A. Physisch', catB: 'B. Transition', catC: 'C. Umwelt/Soziales',
+    matrixPosLbl: 'Matrixposition = (Sector Score + ESG DD Score) ÷ 2',
+    posSector: 'Sektorwert (Y-Achse):', posDd: 'ESG DD Score (X-Achse):', coord: 'Ungefähre Koordinaten:', grid: ' im 6×6-Raster',
+    blueDot: 'Blauer Punkt im Raster = Position dieses Landwirts', matrixPos: 'Position in der Matrix (0–6)',
+    notesHeader: 'Notizen / Nachweise (für den Kreditsachbearbeiter)',
+    notesFoot: 'Verwendete Punkte: <strong>0 / 0.25 / 0.5 / 0.75 / 1.0</strong> (gemäß Bewertungsleitfaden – 0 = keine Maßnahmen) · Schwerpunkt Landwirtschaft (Reis) · basiert auf dem kundenspezifischen Bewertungsleitfaden',
+    resultsNote: 'ESG DD Score = 6 − 6 × gewichteter Durchschnitt der 14 Indikatorwerte (Indikatoren 8, 10, 11, 13 doppelt) · Matrixposition = (Sector Score + ESG DD Score) ÷ 2',
+    footer: 'Bank for Agriculture and Agricultural Cooperatives (BAAC) · ESG-DD-Bewertung für kleinbäuerliche Reisbetriebe (Fragebogen mit 32 Fragen)<br>Punkte 0 / 0.25 / 0.5 / 0.75 / 1.0 · Landwirtschaft (Reis S1) · basiert auf dem kundenspezifischen Bewertungsleitfaden + BAAC-Handbuch ESG Risk Radar (Entwurf)',
+    mbPng: 'PNG speichern', mbPrint: 'Drucken',
+    agriGroups: ['—— Reis ——', '—— Ackerbau / Gartenbau ——', '—— Viehzucht / Fischerei / Sonstiges ——'],
+    sectorGroups: ['—— Reis (empfohlen) ——', '—— Ackerbau / Gartenbau ——', '—— Viehzucht / Fischerei / Sonstiges ——', '—— Selbst wählen (0–6) ——'],
+    notAssessed: 'Noch nicht bewertet',
+    mitInit: '<h4>Risikominderung / Kundenunterstützung (Landwirtschaft)</h4><p>Ergebnisse erscheinen nach der Berechnung</p>',
+    radarSet: 'ESG-Werte des Landwirts', radarTip: 'Wert: ', radarNone: 'noch nicht bewertet',
+    cifNotReadySave: '❌ Speichern nicht verfügbar (noch keine Datenbank verbunden) — Seite neu laden', cifNeedSave: 'Bitte vor dem Speichern CIF oder Vertragsnummer eingeben',
+    cifSaving: 'Speichern...', cifSaved: '✅ Gespeichert für CIF: ', cifSaveFail: '❌ Speichern fehlgeschlagen: ',
+    cifNotReadyLoad: '❌ Laden nicht verfügbar (noch keine Datenbank verbunden) — Seite neu laden', cifNeedLoad: 'Bitte die zu ladende CIF eingeben',
+    cifLoading: 'Laden...', cifNotFound: 'Kein Datensatz für diese CIF — Formular ausfüllen und speichern',
+    cifLoaded: '✅ Geladen (zuletzt gespeichert: ', cifLoadFail: '❌ Laden fehlgeschlagen: ',
+    pngTitle: 'BAAC · Ergebnis der ESG-DD-Bewertung (Reisbauer)', pngSub: 'Weist den bewertenden Sachbearbeiter und den Landwirt aus',
+    pngName: 'Name des Landwirts', pngLoan: 'Vertragsnr. / Kunden-ID', pngLoc: 'Provinz / Bezirk', pngArea: 'Fläche',
+    pngDate: 'Bewertungsdatum', pngOfficer: 'Kreditsachbearbeiter', pngAgri: 'Kultur / Tätigkeit',
+    pngFoot: 'Exportiert am ', pngBank: 'Bank for Agriculture and Agricultural Cooperatives (BAAC)',
+    pngAlert: 'PNG-Bild gespeichert\n\n• iPhone: in Dateien/Fotos öffnen und teilen\n• Android: das Bild liegt unter Downloads/Galerie',
+    xTitle: 'ESG-DD-Bewertung – Reisbauer (BAAC)', xExported: 'Exportiert am', xName: '1. Name', xLoc: '2. Provinz / Bezirk',
+    xRai: '3. Fläche (Rai)', xHa: '3.1 Fläche (Hektar)', xOfficer: '4. Sachbearbeiter / Filiale', xLoan: 'Vertragsnr. / Kunden-ID',
+    xDate: 'Bewertungsdatum', xAgri: '5. Kultur / landwirtschaftliche Tätigkeit', xSector: '6. Sektor-ESG-Wert',
+    xDdScore: 'ESG DD Score (0–6)', xMatrix: 'Matrixposition (Durchschnitt aus Sector Score und ESG DD Score)', xA: 'A. Physisch (Durchschnitt)', xB: 'B. Transition (Durchschnitt)', xC: 'C. Umwelt/Soziales (Durchschnitt)',
+    xZone: '8. Position im ESG Risk Radar (Zone)', xRisk: 'Risikodetails', xMit: 'Risikominderung (einfach → schwer)', xAction: 'Weitere Maßnahmen',
+    xNotes: 'Notizen / Nachweise', xNo: 'Nr.', xInd: 'Indikator', xScore: 'Wert', xWeight: 'Gewicht', xRemark: 'Hinweis',
+    xWeightNote: 'Indikatoren 8, 10, 11 und 13 zählen im ESG DD Score doppelt', xSheet1: 'Zusammenfassung', xSheet2: 'Indikatorwerte',
+    indNames: ['1. Geografische Lage und Standortschutz', '2. Resilienz der Wasserversorgung', '3. Resilienz der Energieversorgung', '4. Resilienz der Lieferkette',
+      '5. Informations- und Frühwarnsysteme', '6. Angemessene Versicherung und Wiederaufbauhilfe', '7. Reduktion von CO₂- und Treibhausgasemissionen (THG)',
+      '8. Erneuerbare Energie (Gewicht ×2)', '9. Ressourceneffizienz', '10. Nachhaltige Produkte / Zertifikate (Gewicht ×2)', '11. Verschmutzung und Emissionen (Gewicht ×2)',
+      '12. Nachhaltige Landnutzung', '13. Schutz der Biodiversität (Gewicht ×2)', '14. Gesundheit, Sicherheit und Arbeitnehmerrechte']
+  }
+};
+const ZONE_ACTION = {
+  en: { low: null,
+        med: '<strong>Recommended action:</strong> Agree a CAP (corrective action plan) · the farmer starts with the easy steps (insurance + no burning), then AWD / less chemicals',
+        high: '<strong>Required action:</strong> Mandatory CAP (corrective action plan) · start with insurance + no burning + recording chemicals · then AWD / water / solar',
+        vhigh: '<strong>Required action:</strong> Escalate the decision · measures required before disbursement · limit the credit line / add collateral as appropriate · report to management' },
+  de: { low: null,
+        med: '<strong>Empfohlene Maßnahme:</strong> CAP (Korrekturmaßnahmenplan) vereinbaren · der Landwirt beginnt mit den einfachen Schritten (Versicherung + kein Abbrennen), dann AWD / weniger Chemikalien',
+        high: '<strong>Erforderliche Maßnahme:</strong> Verpflichtender CAP (Korrekturmaßnahmenplan) · mit Versicherung + kein Abbrennen + Chemikalien-Aufzeichnung beginnen · dann AWD / Wasser / Solar',
+        vhigh: '<strong>Erforderliche Maßnahme:</strong> Entscheidung eskalieren · Maßnahmen vor Auszahlung erforderlich · Kreditrahmen begrenzen / Sicherheiten erhöhen · an die Geschäftsleitung berichten' }
+};
+const RADAR_LABELS = {
+  th: ['1.ที่ตั้ง', '2.น้ำ', '3.พลังงาน', '4.ห่วงโซ่', '5.ข้อมูล', '6.ประกัน', '7.GHG', '8.พลังงานหมุน', '9.ทรัพยากร', '10.ผลิตภัณฑ์', '11.มลพิษ', '12.ที่ดิน', '13.ชีวภาพ', '14.แรงงาน'],
+  en: ['1.Location', '2.Water', '3.Energy', '4.Supply chain', '5.Info', '6.Insurance', '7.GHG', '8.Renewable', '9.Resources', '10.Products', '11.Pollution', '12.Land', '13.Biodiversity', '14.Workers'],
+  de: ['1.Standort', '2.Wasser', '3.Energie', '4.Lieferkette', '5.Info', '6.Versicherung', '7.THG', '8.Erneuerbar', '9.Ressourcen', '10.Produkte', '11.Verschmutzung', '12.Land', '13.Biodiversität', '14.Arbeitskräfte']
+};
+let ZONE_TH = null;   // original Thai zone texts, restored when switching back to Thai
+function U(key) { const l = (typeof currentLang !== 'undefined' && UI[currentLang]) ? currentLang : 'th'; return UI[l][key]; }
+function applyExtraI18n(lang) {
+  const t = UI[lang] || UI.th;
+  const set = (id, v, html) => { const el = document.getElementById(id); if (el && v != null) { if (html) el.innerHTML = v; else el.textContent = v; } };
+  set('haNoteP', t.haNote); set('autoNoteP', t.autoNote, true); set('miniDdLbl', t.ddLbl); set('miniMatrixLbl', t.matrixLbl); set('posMatrixLbl', t.posMatrix); set('clickToggleLbl', t.clickToggle);
+  set('ddLabel', t.ddLabel); set('catA', t.catA); set('catB', t.catB); set('catC', t.catC); set('legA', t.catA); set('legB', t.catB); set('legC', t.catC);
+  set('matrixPosLbl', t.matrixPosLbl); set('posSectorLbl', t.posSector); set('posDdLbl', t.posDd); set('coordLabel', t.coord);
+  set('gridLbl', t.grid); set('blueDotLabel', t.blueDot); set('matrixPosTitle', t.matrixPos); set('notesHeader', t.notesHeader);
+  set('notesFoot', t.notesFoot, true); set('footerTxt', t.footer, true); set('mbPng', t.mbPng); set('mbPrint', t.mbPrint);
+  const rn = document.querySelector('.results-body .notes'); if (rn) rn.textContent = t.resultsNote;
+  const og = (id, arr) => { const el = document.getElementById(id); if (el) el.querySelectorAll('optgroup').forEach((g, i) => { if (arr[i]) g.label = arr[i]; }); };
+  og('agriType', t.agriGroups); og('sectorScore', t.sectorGroups);
+  updateHectare();
+  if (document.getElementById('esgDdScore').textContent === '–') {
+    set('zoneBadge', t.notAssessed); set('miniZone', '–'); set('mitigationBox', t.mitInit, true);
+    const ab = document.getElementById('actionBox'); if (ab) ab.style.display = 'none';
+  }
+  if (radarChart) { radarChart.data.labels = RADAR_LABELS[lang] || RADAR_LABELS.th; radarChart.data.datasets[0].label = t.radarSet; radarChart.update(); }
+}
+// ========== END EXTRA TRANSLATIONS ==========
+
+// ========== LANGUAGE SWITCH ==========
+const translations = {
+  th: {
+    mainTitle: 'ธ.ก.ส. · แบบประเมิน ESG Due Diligence (ฉบับแบบสอบถาม 32 ข้อ)',
+    mainSubtitle: 'กลุ่มเป้าหมาย: เกษตรกรผู้ปลูกข้าว | รายย่อย (S1) · คะแนน 0 / 0.25 / 0.5 / 0.75 / 1.0 · ภาคเกษตร',
+    openTip: '📱 วิธีเปิดบนมือถือให้ใช้งานได้ครบ<br>• อย่าเปิดจากแอปเมลโดยตรง (ปุ่มและคำนวณจะไม่ทำงาน)<br>• iPhone: บันทึกไฟล์ลงแอป Files → แชร์ → เปิดใน Safari<br>• วิธีดีที่สุด: เปิดผ่านลิงก์ GitHub Pages',
+    cifTitle: '🔑 โหลด / บันทึกข้อมูลด้วย CIF',
+    loadBtn: 'โหลดข้อมูล',
+    saveBtn: 'บันทึกข้อมูล',
+    cifHelp: '• ครั้งแรก: กรอก CIF แล้วกรอกข้อมูล → กด <strong>บันทึกข้อมูล</strong><br>• ครั้งต่อไป: กรอก CIF แล้วกด <strong>โหลดข้อมูล</strong>',
+    farmerSection: 'ข้อมูลเกษตรกร / เจ้าหน้าที่',
+    farmerName: 'ชื่อ-นามสกุล เกษตรกร',
+    phone: 'เบอร์โทรศัพท์',
+    idNumber: 'เลขบัตรประชาชน',
+    location: 'จังหวัด / อำเภอ',
+    area: 'พื้นที่เพาะปลูก (ไร่)',
+    assessDate: 'วันที่ประเมิน',
+    officerName: 'ชื่อเจ้าหน้าที่สินเชื่อ',
+    agriType: 'ประเภทพืช / กิจกรรมเกษตร',
+    sectorScore: 'คะแนนความเสี่ยงภาคเศรษฐกิจ (0–6)',
+    sectionA: 'ก) ความสามารถในการรับมือและปรับตัวต่อความเสี่ยงทางกายภาพด้านสภาพภูมิอากาศ',
+    sectionB: 'ข) ความสามารถในการรับมือของรายบุคคลต่อความเสี่ยงจากการเปลี่ยนผ่าน',
+    sectionC: 'ค) การบริหารความเสี่ยงด้านสิ่งแวดล้อมและสังคม',
+    riskExplain: `<strong style="color:#1b5e20;">คำอธิบายง่ายๆ ระดับความเสี่ยงของพื้นที่</strong>
+            <ul style="margin:.45rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>พื้นที่เสี่ยงสูง</strong> — น้ำท่วมบ่อย หรือแล้งบ่อย หรือร้อนจัดจนผลผลิตเสียหายบ่อย</li>
+              <li><strong>พื้นที่เสี่ยงปานกลาง</strong> — เคยมีน้ำท่วมหรือแล้งบ้าง แต่ไม่ทุกปี</li>
+              <li><strong>พื้นที่เสี่ยงต่ำ</strong> — น้ำท่วม/แล้งน้อย อยู่ในเขตชลประทานที่ดี</li>
+              <li><strong>ข้าวภาคกลาง</strong> — ใช้เมื่อไม่แน่ใจ</li>
+            </ul>
+            <p style="margin:.4rem 0 0; color:#555; font-size:.82rem;">ถ้าไม่แน่ใจ ให้ถามเกษตรกรว่า “ปีที่ผ่านมา น้ำท่วมหรือแล้งจนเสียหายบ่อยไหม?”</p>`,
+    abbrBox: `<strong style="color:#f57f17;">คำย่อที่พบบ่อย</strong>
+            <ul style="margin:.4rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>TRIS</strong> = ประกันภัยข้าวของเกษตรกร</li>
+              <li><strong>NDS</strong> = ประกันภัยพิบัติแห่งชาติ</li>
+              <li><strong>AWD</strong> = ทำนาแบบเปียกสลับแห้ง</li>
+              <li><strong>DSR</strong> = หว่านข้าวแห้ง</li>
+              <li><strong>LLL</strong> = ปรับระดับดินด้วยเลเซอร์</li>
+              <li><strong>SSNM</strong> = ใส่ปุ๋ยตามค่าดิน</li>
+              <li><strong>IPM</strong> = จัดการศัตรูพืชแบบผสมผสาน</li>
+              <li><strong>CAP</strong> = แผนปฏิบัติการแก้ไข</li>
+            </ul>`,
+    ind1title: 'ที่ตั้งทางภูมิศาสตร์และการป้องกันพื้นที่',
+    ind2title: 'ความสามารถในการรับมือด้านการจัดหาน้ำ',
+    ind3title: 'ความสามารถในการรับมือด้านการจัดหาพลังงาน',
+    ind4title: 'ความสามารถในการรักษาความต่อเนื่องของห่วงโซ่อุปทาน',
+    ind5title: 'ระบบข้อมูลและการเตือนภัยล่วงหน้า',
+    ind6title: 'การประกันภัยที่เพียงพอและการสนับสนุนเพื่อการฟื้นฟู',
+    ind7title: 'การลดการปล่อยก๊าซเรือนกระจก (GHG)',
+    ind8title: 'พลังงานหมุนเวียน <span class="double-weight">(น้ำหนัก×2)</span>',
+    ind9title: 'ประสิทธิภาพการใช้ทรัพยากร',
+    ind10title: 'ผลิตภัณฑ์ยั่งยืน / ใบรับรอง <span class="double-weight">(น้ำหนัก×2)</span>',
+    ind11title: 'มลพิษและการปล่อยมลสาร <span class="double-weight">(น้ำหนัก×2)</span>',
+    ind12title: 'การใช้ที่ดินอย่างยั่งยืน',
+    ind13title: 'การคุ้มครองความหลากหลายทางชีวภาพ <span class="double-weight">(น้ำหนัก×2)</span>',
+    ind14title: 'สุขภาพ ความปลอดภัย และสิทธิแรงงาน',
+    phCif: 'กรอก CIF',
+    phFarmer: 'ชื่อเกษตรกร',
+    phLoan: 'เช่น 08X-XXX-XXXX',
+    phLocation: 'จังหวัด อำเภอ',
+    phArea: 'จำนวนไร่',
+    phOfficer: 'ชื่อเจ้าหน้าที่',
+    phNotes: 'บันทึกหลักฐาน เช่น ภาพถ่าย, ใบเสร็จ, เอกสารประกัน, ใบรับรอง ฯลฯ',
+    haNote: '1 เฮกตาร์ = 6.25 ไร่',
+    autoNote: 'ระบบจะตั้งค่าให้อัตโนมัติตามประเภทพืช แต่คุณสามารถเปลี่ยนเองได้',
+    haDisplay: '= – เฮกตาร์',
+    resultsTitle: 'ผลการประเมิน ESG',
+    calcBtn: 'คำนวณคะแนน & อัปเดต Matrix',
+    clearBtn: 'ล้างข้อมูล',
+    printBtn: 'พิมพ์ / PDF',
+    excelBtn: 'ส่งออก Excel',
+    pngBtn: 'ส่งออก PNG',
+    matrixTitle: 'เมทริกซ์การตัดสินใจด้าน ESG (ESG Risk Decision Matrix)',
+    zoneBadge: 'ยังไม่ประเมิน',
+    matrixPos: 'ตำแหน่งบนเมทริกซ์ (0–6)',
+    coordLabel: 'พิกัดโดยประมาณ:',
+    blueDotLabel: 'จุดสีน้ำเงินบนตาราง = ตำแหน่งของเกษตรกรรายนี้',
+    riskDetail: 'รายละเอียดความเสี่ยง',
+    measuresTitle: 'มาตรการลดความเสี่ยง / การสนับสนุนลูกค้า (ภาคเกษตร)'
+  },
+  en: {
+    mainTitle: 'BAAC · ESG Due Diligence Assessment (32-question version)',
+    mainSubtitle: 'Target: Smallholder rice farmers (S1) · Score 0 / 0.25 / 0.5 / 0.75 / 1.0 · Agriculture',
+    openTip: '📱 How to open correctly on mobile<br>• Do not open directly from email/Line (buttons will not work)<br>• iPhone: Save to Files app → Share → Open in Safari<br>• Best: Open via the GitHub Pages link',
+    cifTitle: '🔑 Load / Save with CIF',
+    loadBtn: 'Load',
+    saveBtn: 'Save',
+    cifHelp: '• First time: Enter CIF, fill the form → press <strong>Save</strong><br>• Next time: Enter CIF → press <strong>Load</strong>',
+    farmerSection: 'Farmer / Officer Information',
+    farmerName: 'Farmer Full Name',
+    phone: 'Phone number',
+    idNumber: 'ID number',
+    location: 'Province / District',
+    area: 'Farm Area (rai)',
+    assessDate: 'Assessment Date',
+    officerName: 'Credit Officer Name',
+    agriType: 'Crop Type / Activity',
+    sectorScore: 'Sector ESG Score (0–6)',
+    sectionA: 'A) Individual Resilience against Physical Climate Risk',
+    sectionB: 'B) Individual Resilience against Transition Risk',
+    sectionC: 'C) Environmental & Social Risk Management',
+    riskExplain: `<strong style="color:#1b5e20;">Simple explanation of area risk level</strong>
+            <ul style="margin:.45rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>High risk</strong> — Frequent flooding, drought, or extreme heat that often damages yield</li>
+              <li><strong>Medium risk</strong> — Occasional flooding or drought, but not every year</li>
+              <li><strong>Low risk</strong> — Little flooding/drought, good irrigation</li>
+              <li><strong>Central plains rice</strong> — Use when unsure</li>
+            </ul>
+            <p style="margin:.4rem 0 0; color:#555; font-size:.82rem;">If unsure, ask the farmer: “Did flooding or drought often damage your crop last year?”</p>`,
+    abbrBox: `<strong style="color:#f57f17;">Common abbreviations</strong>
+            <ul style="margin:.4rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>TRIS</strong> = Thai Rice Insurance Scheme</li>
+              <li><strong>NDS</strong> = National Disaster Support</li>
+              <li><strong>AWD</strong> = Alternate Wetting and Drying</li>
+              <li><strong>DSR</strong> = Direct Seeded Rice (dry seeding)</li>
+              <li><strong>LLL</strong> = Laser Land Leveling</li>
+              <li><strong>SSNM</strong> = Site-Specific Nutrient Management</li>
+              <li><strong>IPM</strong> = Integrated Pest Management</li>
+              <li><strong>CAP</strong> = Corrective Action Plan</li>
+            </ul>`,
+    ind1title: 'Geographic location and site protection',
+    ind2title: 'Water supply resilience',
+    ind3title: 'Energy supply resilience',
+    ind4title: 'Supply chain resilience',
+    ind5title: 'Information and early warning systems',
+    ind6title: 'Adequate insurance and recovery support',
+    ind7title: 'Reducing CO₂ and GHG emissions',
+    ind8title: 'Renewable energy <span class="double-weight">(weight ×2)</span>',
+    ind9title: 'Resource efficiency',
+    ind10title: 'Sustainable products / certificates <span class="double-weight">(weight ×2)</span>',
+    ind11title: 'Pollution and emissions <span class="double-weight">(weight ×2)</span>',
+    ind12title: 'Sustainable land use',
+    ind13title: 'Biodiversity protection <span class="double-weight">(weight ×2)</span>',
+    ind14title: 'Health, safety and workers’ rights',
+    phCif: 'Enter CIF',
+    phFarmer: 'Farmer name',
+    phLoan: 'e.g. 08X-XXX-XXXX',
+    phLocation: 'Province / District',
+    phArea: 'Area in rai',
+    phOfficer: 'Officer name',
+    phNotes: 'Evidence notes: photos, receipts, insurance docs, certificates, etc.',
+    haNote: '1 hectare = 6.25 rai',
+    autoNote: 'Auto-filled based on crop type, but you can change it manually',
+    haDisplay: '= – hectare',
+    resultsTitle: 'ESG Assessment Results',
+    calcBtn: 'Calculate Score & Update Matrix',
+    clearBtn: 'Clear Data',
+    printBtn: 'Print / PDF',
+    excelBtn: 'Export Excel',
+    pngBtn: 'Export PNG',
+    matrixTitle: 'ESG Risk Decision Matrix',
+    zoneBadge: 'Not yet assessed',
+    matrixPos: 'Position on matrix (0–6)',
+    riskDetail: 'Risk details',
+    measuresTitle: 'Risk mitigation measures / Client support (Agriculture)'
+  },
+  de: {
+    mainTitle: 'BAAC · ESG Due Diligence Bewertung (Fragebogen mit 32 Fragen)',
+    mainSubtitle: 'Zielgruppe: Kleinbauern Reis (S1) · Punkte 0 / 0.25 / 0.5 / 0.75 / 1.0 · Landwirtschaft',
+    openTip: '📱 So öffnen Sie die Datei korrekt auf dem Handy<br>• Nicht direkt aus E-Mail/Line öffnen<br>• iPhone: In Files speichern → Teilen → In Safari öffnen<br>• Am besten: Über den GitHub Pages Link öffnen',
+    cifTitle: '🔑 Laden / Speichern mit CIF',
+    loadBtn: 'Laden',
+    saveBtn: 'Speichern',
+    cifHelp: '• Erstes Mal: CIF eingeben, Formular ausfüllen → <strong>Speichern</strong><br>• Danach: CIF eingeben → <strong>Laden</strong>',
+    farmerSection: 'Landwirt / Mitarbeiter Informationen',
+    farmerName: 'Name des Landwirts',
+    phone: 'Telefonnummer',
+    idNumber: 'Ausweisnummer',
+    location: 'Provinz / Bezirk',
+    area: 'Anbaufläche (Rai)',
+    assessDate: 'Bewertungsdatum',
+    officerName: 'Name des Kreditmitarbeiters',
+    agriType: 'Pflanzenart / Tätigkeit',
+    sectorScore: 'Sektor ESG Score (0–6)',
+    sectionA: 'A) Individuelle Resilienz gegen physische Klimarisiken',
+    sectionB: 'B) Individuelle Resilienz gegen Transitionsrisiken',
+    sectionC: 'C) Umwelt- und Sozialrisikomanagement',
+    riskExplain: `<strong style="color:#1b5e20;">Einfache Erklärung des Risikolevels</strong>
+            <ul style="margin:.45rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>Hohes Risiko</strong> — Häufige Überschwemmungen, Dürre oder extreme Hitze</li>
+              <li><strong>Mittleres Risiko</strong> — Gelegentliche Überschwemmung oder Dürre</li>
+              <li><strong>Niedriges Risiko</strong> — Wenig Überschwemmung/Dürre, gute Bewässerung</li>
+              <li><strong>Zentraler Reisanbau</strong> — Bei Unsicherheit verwenden</li>
+            </ul>
+            <p style="margin:.4rem 0 0; color:#555; font-size:.82rem;">Wenn unsicher: „Hatten Sie letztes Jahr oft Überschwemmung oder Dürre?“ fragen</p>`,
+    abbrBox: `<strong style="color:#f57f17;">Häufige Abkürzungen</strong>
+            <ul style="margin:.4rem 0 0 1.1rem; padding:0; line-height:1.55;">
+              <li><strong>TRIS</strong> = Thai Rice Insurance Scheme</li>
+              <li><strong>NDS</strong> = National Disaster Support</li>
+              <li><strong>AWD</strong> = Alternate Wetting and Drying (abwechselnd nass/trocken)</li>
+              <li><strong>DSR</strong> = Direct Seeded Rice (Trockenaussaat)</li>
+              <li><strong>LLL</strong> = Laser Land Leveling</li>
+              <li><strong>SSNM</strong> = Standortspezifische Nährstoffmanagement</li>
+              <li><strong>IPM</strong> = Integrierter Pflanzenschutz</li>
+              <li><strong>CAP</strong> = Korrekturmaßnahmenplan</li>
+            </ul>`,
+    ind1title: 'Geografische Lage und Flächenschutz',
+    ind2title: 'Wasserversorgungsresilienz',
+    ind3title: 'Energieversorgungsresilienz',
+    ind4title: 'Lieferkettenresilienz',
+    ind5title: 'Informations- und Frühwarnsysteme',
+    ind6title: 'Ausreichende Versicherung und Wiederherstellung',
+    ind7title: 'Reduzierung von CO₂- und Treibhausgasemissionen',
+    ind8title: 'Erneuerbare Energie <span class="double-weight">(Gewicht ×2)</span>',
+    ind9title: 'Ressourceneffizienz',
+    ind10title: 'Nachhaltige Produkte / Zertifikate <span class="double-weight">(Gewicht ×2)</span>',
+    ind11title: 'Verschmutzung und Emissionen <span class="double-weight">(Gewicht ×2)</span>',
+    ind12title: 'Nachhaltige Landnutzung',
+    ind13title: 'Schutz der Biodiversität <span class="double-weight">(Gewicht ×2)</span>',
+    ind14title: 'Gesundheit, Sicherheit und Arbeitnehmerrechte',
+    phCif: 'CIF eingeben',
+    phFarmer: 'Name des Landwirts',
+    phLoan: 'z.B. 08X-XXX-XXXX',
+    phLocation: 'Provinz / Bezirk',
+    phArea: 'Fläche in Rai',
+    phOfficer: 'Name des Mitarbeiters',
+    phNotes: 'Nachweisnotizen: Fotos, Quittungen, Versicherungsdokumente, Zertifikate usw.',
+    haNote: '1 Hektar = 6,25 Rai',
+    autoNote: 'Wird automatisch nach Pflanzenart gesetzt, kann aber manuell geändert werden',
+    haDisplay: '= – Hektar',
+    resultsTitle: 'ESG-Bewertungsergebnisse',
+    calcBtn: 'Punkte berechnen & Matrix aktualisieren',
+    clearBtn: 'Daten löschen',
+    printBtn: 'Drucken / PDF',
+    excelBtn: 'Excel exportieren',
+    pngBtn: 'PNG exportieren',
+    matrixTitle: 'ESG-Risiko-Entscheidungsmatrix',
+    zoneBadge: 'Noch nicht bewertet',
+    matrixPos: 'Position auf der Matrix (0–6)',
+    coordLabel: 'Ungefähre Koordinaten:',
+    blueDotLabel: 'Blauer Punkt auf der Tabelle = Position dieses Landwirts',
+    riskDetail: 'Risikodetails',
+    measuresTitle: 'Risikominderungsmaßnahmen / Kundenunterstützung (Landwirtschaft)'
+  }
+};
+
+let currentLang = 'th';
+
+function setLang(lang) {
+  currentLang = lang;
+  const t = translations[lang] || translations.th;
+
+  try {
+    document.getElementById('mainTitle').textContent = t.mainTitle || '';
+    document.getElementById('mainSubtitle').textContent = t.mainSubtitle || '';
+
+    const openTip = document.getElementById('openTip');
+    if (openTip && t.openTip) openTip.innerHTML = t.openTip;
+
+    const cifBox = document.querySelector('div[style*="background:#e3f2fd"]');
+    if (cifBox) {
+      const titleEl = cifBox.querySelector('div');
+      if (titleEl && t.cifTitle) titleEl.innerHTML = t.cifTitle;
+      const btns = cifBox.querySelectorAll('button');
+      if (btns[0] && t.loadBtn) btns[0].textContent = t.loadBtn;
+      if (btns[1] && t.saveBtn) btns[1].textContent = t.saveBtn;
+      const help = cifBox.querySelector('p');
+      if (help && t.cifHelp) help.innerHTML = t.cifHelp;
+    }
+
+    const firstCardHeader = document.querySelector('.card-header');
+    if (firstCardHeader && t.farmerSection) firstCardHeader.textContent = t.farmerSection;
+
+    const labels = document.querySelectorAll('.farmer-info label');
+    const labelKeys = ['location','assessDate','agriType','sectorScore'];
+    labels.forEach((lb, i) => {
+      if (labelKeys[i] && t[labelKeys[i]]) lb.textContent = t[labelKeys[i]];
+    });
+
+    const sectionTitles = document.querySelectorAll('.section-title');
+    if (sectionTitles[0] && t.sectionA) sectionTitles[0].textContent = t.sectionA;
+    if (sectionTitles[1] && t.sectionB) sectionTitles[1].textContent = t.sectionB;
+    if (sectionTitles[2] && t.sectionC) sectionTitles[2].textContent = t.sectionC;
+
+    const riskBox = document.getElementById('riskExplainBox');
+    if (riskBox && t.riskExplain) riskBox.innerHTML = t.riskExplain;
+    const abbr = document.getElementById('abbrBox');
+    if (abbr && t.abbrBox) abbr.innerHTML = t.abbrBox;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (t[key]) el.innerHTML = t[key];
+    });
+
+    const phMap = {
+      cifInput: t.phCif,
+      location: t.phLocation, area: t.phArea, officerName: t.phOfficer, notes: t.phNotes
+    };
+    Object.keys(phMap).forEach(id => {
+      const el = document.getElementById(id);
+      if (el && phMap[id]) el.placeholder = phMap[id];
+    });
+
+    const haDisp = document.getElementById('haDisplay');
+    if (haDisp && t.haDisplay) haDisp.textContent = t.haDisplay;
+
+    if (typeof translateIndicatorBodies === 'function') translateIndicatorBodies(lang);
+    if (typeof translateSelectOptions === 'function') translateSelectOptions(lang);
+    const qmt = document.getElementById('qMainTitle'); if (qmt) qmt.textContent = {th:'แบบสอบถาม ESG DD – เกษตรกรผู้ปลูกข้าว (32 ข้อ)', en:'ESG DD questionnaire – rice farmers (32 questions)', de:'ESG-DD-Fragebogen – Reisbauern (32 Fragen)'}[lang] || '';
+    const rdI = document.getElementById('riskDetail'); if (rdI && document.getElementById('esgDdScore').textContent === '–') rdI.innerHTML = QTXT[lang].riskInit;
+
+    // Force update results buttons
+    const calcBtn = document.querySelector('button[onclick*="calculate"]');
+    if (calcBtn && t.calcBtn) calcBtn.textContent = t.calcBtn;
+    const clearBtn = document.querySelector('button[onclick*="resetForm"]');
+    if (clearBtn && t.clearBtn) clearBtn.textContent = t.clearBtn;
+    const printBtn = document.querySelector('button[onclick*="window.print"]');
+    if (printBtn && t.printBtn) printBtn.textContent = t.printBtn;
+    const excelBtn = document.querySelector('button[onclick*="exportExcel"]');
+    if (excelBtn && t.excelBtn) excelBtn.textContent = t.excelBtn;
+    const pngBtn = document.querySelector('button[onclick*="exportPNG"]');
+    if (pngBtn && t.pngBtn) pngBtn.textContent = t.pngBtn;
+
+    // Radar labels
+    if (typeof updateRadarLabels === 'function') updateRadarLabels(lang);
+    if (typeof translateZoneContent === 'function') translateZoneContent(lang);
+
+    // Force refresh zone display if already calculated
+    if (typeof updateZoneInfo === 'function' && typeof getZone === 'function') {
+      const sector = getSectorScore();
+      const ddScoreNow = parseFloat(document.getElementById('esgDdScore')?.textContent) || 0;
+      const zoneKey = getZone(sector, ddScoreNow);
+      if (zoneKey && document.getElementById('esgDdScore').textContent !== '–') updateZoneInfo(zoneKey);
+    }
+
+    const resultsSpan = document.getElementById('resultsTitleSpan');
+    if (resultsSpan && t.resultsTitle) resultsSpan.textContent = t.resultsTitle;
+    const matrixTitle = document.querySelector('.matrix-title');
+    if (matrixTitle && t.matrixTitle) matrixTitle.textContent = t.matrixTitle;
+
+    // Additional results texts
+    const zoneBadge = document.getElementById('zoneBadge');
+    if (zoneBadge && t.zoneBadge && zoneBadge.textContent.includes('ยังไม่')) zoneBadge.textContent = t.zoneBadge;
+    const matrixPos = document.getElementById('matrixPosTitle');
+    if (matrixPos && t.matrixPos) matrixPos.textContent = t.matrixPos;
+    const coordLabel = document.getElementById('coordLabel');
+    if (coordLabel && t.coordLabel) coordLabel.textContent = t.coordLabel;
+    const blueDot = document.getElementById('blueDotLabel');
+    if (blueDot && t.blueDotLabel) blueDot.textContent = t.blueDotLabel;
+
+    document.querySelectorAll('.lang-switch button').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById('btn-' + lang);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    document.documentElement.lang = lang === 'th' ? 'th' : lang;
+    applyExtraI18n(lang);
+  } catch (err) {
+    console.error('setLang error:', err);
+  }
+}
+
+function translateSelectOptions(lang) {
+  const agri = document.getElementById('agriType');
+  const sector = document.getElementById('sectorScore');
+  if (!agri || !sector) return;
+
+  const agriLabels = {
+    th: {
+      rice_central: 'ข้าวนาปี/นาปรัง – ภาคกลาง (ค่าเริ่มต้น)',
+      rice_high: 'ข้าว – พื้นที่เสี่ยงสูง (น้ำท่วม/แล้งบ่อย)',
+      rice_med: 'ข้าว – พื้นที่เสี่ยงปานกลาง',
+      rice_low: 'ข้าว – พื้นที่เสี่ยงต่ำ / ชลประทานดี',
+      rice_northeast: 'ข้าว – ภาคอีสาน',
+      rice_north: 'ข้าว – ภาคเหนือ',
+      rice_south: 'ข้าว – ภาคใต้',
+      cassava: 'มันสำปะหลัง',
+      sugarcane: 'อ้อย',
+      maize: 'ข้าวโพด',
+      rubber: 'ยางพารา',
+      palm: 'ปาล์มน้ำมัน',
+      fruit: 'ผลไม้ / พืชสวน',
+      other_crop: 'พืชไร่ / พืชสวน อื่นๆ',
+      livestock: 'ปศุสัตว์ (ไก่ หมู วัว)',
+      fishery: 'ประมง / กุ้ง',
+      mixed: 'เกษตรผสมผสาน',
+      other: 'อื่นๆ'
+    },
+    en: {
+      rice_central: 'Rice (wet/dry season) – Central Plains (default)',
+      rice_high: 'Rice – High risk area (frequent flood/drought)',
+      rice_med: 'Rice – Medium risk area',
+      rice_low: 'Rice – Low risk / good irrigation',
+      rice_northeast: 'Rice – Northeast',
+      rice_north: 'Rice – North',
+      rice_south: 'Rice – South',
+      cassava: 'Cassava',
+      sugarcane: 'Sugarcane',
+      maize: 'Maize',
+      rubber: 'Rubber',
+      palm: 'Oil palm',
+      fruit: 'Fruit / Orchard',
+      other_crop: 'Other field / horticultural crops',
+      livestock: 'Livestock (chicken, pig, cattle)',
+      fishery: 'Fishery / Shrimp',
+      mixed: 'Mixed farming',
+      other: 'Other'
+    },
+    de: {
+      rice_central: 'Reis (Nass-/Trockenzeit) – Zentralebene (Standard)',
+      rice_high: 'Reis – Hochrisikogebiet (häufig Überschwemmung/Dürre)',
+      rice_med: 'Reis – Mittleres Risiko',
+      rice_low: 'Reis – Niedriges Risiko / gute Bewässerung',
+      rice_northeast: 'Reis – Nordosten',
+      rice_north: 'Reis – Norden',
+      rice_south: 'Reis – Süden',
+      cassava: 'Maniok',
+      sugarcane: 'Zuckerrohr',
+      maize: 'Mais',
+      rubber: 'Kautschuk',
+      palm: 'Ölpalme',
+      fruit: 'Obst / Obstgarten',
+      other_crop: 'Andere Feld- / Gartenkulturen',
+      livestock: 'Viehzucht (Huhn, Schwein, Rind)',
+      fishery: 'Fischerei / Garnelen',
+      mixed: 'Gemischte Landwirtschaft',
+      other: 'Sonstiges'
+    }
+  };
+
+  const sectorLabels = {
+    th: {
+      '5.0': '5.0 – ข้าว (ค่าเริ่มต้น) / พื้นที่เสี่ยงสูง',
+      '4.5': '4.5 – ข้าวภาคกลาง',
+      '4.2': '4.2 – ข้าวภาคอีสาน / เหนือ',
+      '4.0': '4.0 – ข้าวพื้นที่เสี่ยงปานกลาง',
+      '3.5': '3.5 – ข้าวพื้นที่เสี่ยงต่ำ',
+      '5.2': '5.2 – มันสำปะหลัง / อ้อย (เสี่ยงสูง)',
+      '4.8': '4.8 – พืชไร่ทั่วไป',
+      '4.3': '4.3 – ยางพารา / ปาล์ม',
+      '3.9': '3.9 – ผลไม้ / พืชสวน',
+      '3.8': '3.8 – ปศุสัตว์',
+      '4.1': '4.1 – ประมง / กุ้ง',
+      '3.0': '3.0 – อื่นๆ / ความเสี่ยงต่ำ',
+      '6.0': '6.0 – ความเสี่ยงสูงสุด',
+      '1.0': '1.0 – ความเสี่ยงต่ำมาก'
+    },
+    en: {
+      '5.0': '5.0 – Rice (default) / high risk area',
+      '4.5': '4.5 – Central plains rice',
+      '4.2': '4.2 – Northeast / North rice',
+      '4.0': '4.0 – Medium risk rice',
+      '3.5': '3.5 – Low risk rice',
+      '5.2': '5.2 – Cassava / sugarcane (high risk)',
+      '4.8': '4.8 – General field crops',
+      '4.3': '4.3 – Rubber / oil palm',
+      '3.9': '3.9 – Fruit / orchard',
+      '3.8': '3.8 – Livestock',
+      '4.1': '4.1 – Fishery / shrimp',
+      '3.0': '3.0 – Other / low risk',
+      '6.0': '6.0 – Highest risk',
+      '1.0': '1.0 – Very low risk'
+    },
+    de: {
+      '5.0': '5.0 – Reis (Standard) / Hochrisikogebiet',
+      '4.5': '4.5 – Reis Zentralebene',
+      '4.2': '4.2 – Nordost-/Nord-Reis',
+      '4.0': '4.0 – Mittleres Risiko Reis',
+      '3.5': '3.5 – Niedriges Risiko Reis',
+      '5.2': '5.2 – Maniok / Zuckerrohr (hohes Risiko)',
+      '4.8': '4.8 – Allgemeine Feldkulturen',
+      '4.3': '4.3 – Kautschuk / Ölpalme',
+      '3.9': '3.9 – Obst / Obstgarten',
+      '3.8': '3.8 – Viehzucht',
+      '4.1': '4.1 – Fischerei / Garnelen',
+      '3.0': '3.0 – Sonstiges / niedriges Risiko',
+      '6.0': '6.0 – Höchstes Risiko',
+      '1.0': '1.0 – Sehr niedriges Risiko'
+    }
+  };
+
+  const labels = agriLabels[lang] || agriLabels.th;
+  Array.from(agri.options).forEach(opt => {
+    if (labels[opt.value]) opt.textContent = labels[opt.value];
+  });
+
+  const sLabels = sectorLabels[lang] || sectorLabels.th;
+  Array.from(sector.options).forEach(opt => {
+    if (sLabels[opt.value]) opt.textContent = sLabels[opt.value];
+  });
+}
+function translateZoneContent(lang) {
+  if (typeof zoneContent === 'undefined') return;
+  if (!ZONE_TH) ZONE_TH = JSON.parse(JSON.stringify(zoneContent));
+  if (lang === 'th') { Object.keys(ZONE_TH).forEach(k => Object.assign(zoneContent[k], ZONE_TH[k])); return; }
+
+  const content = {
+    de: {
+      low: {
+        name: 'NIEDRIGES Risiko',
+        risk: `<h4>Risikodetails – Niedrige Zone</h4><ul><li>Der Landwirt hat in mehreren Bereichen gute Anpassungsmaßnahmen im Vergleich zum Sektorrisiko.</li><li>Auswirkungen von Naturkatastrophen und Transitionsrisiken sind akzeptabel.</li><li>Kreditrisiko aus ESG-Faktoren ist niedrig.</li></ul>`,
+        mitigation: `<h4>Was der Landwirt tun kann (einfach → schwieriger)</h4><ul><li><strong>Einfach:</strong> Wetterberichte hören / Line-Gruppen beitreten.</li><li><strong>Einfach:</strong> Dünger- und Chemikalienverwendung dokumentieren.</li><li><strong>Mittel:</strong> Kurze Reissorte in Risikoperioden verwenden.</li><li><strong>Mittel:</strong> Kein Verbrennen von Stroh – unterpflügen.</li><li><strong>Zusätzlich:</strong> TRIS-Versicherung oder SRP/TAS-Zertifikat in Betracht ziehen.</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Standardkreditprozess · Informationen zu Anpassungsmaßnahmen bereitstellen.</p>`
+      },
+      med: {
+        name: 'MITTLERES Risiko',
+        risk: `<h4>Risikodetails – Mittlere Zone</h4><ul><li>Teilweise Anpassungsmaßnahmen vorhanden, aber Lücken bestehen.</li><li>Mögliche Auswirkungen durch Dürre, Überschwemmung oder steigende Kosten.</li><li>Zusätzliche Überwachung und Unterstützung empfohlen.</li></ul>`,
+        mitigation: `<h4>Was der Landwirt tun kann (einfach → schwieriger)</h4><ul><li><strong>Einfach:</strong> TRIS (Stufe 1/2) + NDS beantragen.</li><li><strong>Einfach:</strong> Strohverbrennung stoppen.</li><li><strong>Mittel:</strong> AWD statt Dauerflutung anwenden.</li><li><strong>Mittel:</strong> Nur registrierte Chemikalien + IPM verwenden.</li><li><strong>Schwieriger:</strong> Laser Land Leveling (LLL) anwenden.</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Regelmäßige Nachverfolgung · Unterstützung bei Anpassungsmaßnahmen.</p>`
+      },
+      high: {
+        name: 'HOHES Risiko',
+        risk: `<h4>Risikodetails – Hohe Zone</h4><ul><li>Wenige Anpassungsmaßnahmen und/oder hohes Sektorrisiko.</li><li>Erhöhtes Risiko signifikanter Einkommensverluste.</li><li>Aktives Management erforderlich.</li></ul>`,
+        mitigation: `<h4>Was der Landwirt tun muss (einfach → schwieriger)</h4><ul><li><strong>Einfach (sofort):</strong> TRIS + NDS vor der Saison abschließen.</li><li><strong>Einfach (sofort):</strong> Strohverbrennung stoppen + nur registrierte Chemikalien verwenden.</li><li><strong>Mittel:</strong> Auf AWD oder DSR umstellen.</li><li><strong>Mittel:</strong> SSNM + IPM anwenden.</li><li><strong>Schwieriger:</strong> Wasserquellen verbessern (Speicher, Bewässerung, Solar).</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> CAP empfohlen · Quartalsweise Nachverfolgung.</p>`
+      },
+      vhigh: {
+        name: 'SEHR HOHES Risiko',
+        risk: `<h4>Risikodetails – Sehr hohe Zone</h4><ul><li>Kaum Anpassungsmaßnahmen und/oder sehr hohes Sektorrisiko.</li><li>Sehr hohes Risiko schwerer Einkommensverluste.</li><li>Kann die Asset-Qualität der Bank beeinträchtigen.</li></ul>`,
+        mitigation: `<h4>Was der Landwirt tun muss — Maßnahmen vor Auszahlung/Verlängerung</h4><ul><li><strong>Einfach (sofort):</strong> TRIS + NDS vor Saisonbeginn abschließen.</li><li><strong>Einfach (sofort):</strong> Strohverbrennung stoppen + nur legale Chemikalien verwenden.</li><li><strong>Mittel:</strong> Auf AWD oder DSR umstellen.</li><li><strong>Mittel:</strong> SSNM + IPM zur Reduzierung anwenden.</li><li><strong>Schwieriger:</strong> Wasserquellen verbessern.</li><li><strong>Schwieriger:</strong> Laser Land Leveling (LLL) anwenden.</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Obligatorischer CAP · Quartalsweise Nachverfolgung · Kreditbedingungen an Maßnahmen knüpfen.</p>`
+      }
+    },
+    en: {
+      low: {
+        name: 'LOW risk zone',
+        risk: `<h4>Risk details – Low zone</h4><ul><li>Farmer has good adaptation measures relative to sector risk.</li><li>Impacts from natural disasters and transition risks are acceptable.</li><li>Credit risk from ESG factors is low.</li></ul>`,
+        mitigation: `<h4>What the farmer can do (easy → harder)</h4><ul><li><strong>Easy:</strong> Follow weather news / join Line alert groups.</li><li><strong>Easy:</strong> Record fertilizer and chemical use in a farm diary.</li><li><strong>Medium:</strong> Use short-duration rice in risk periods.</li><li><strong>Medium:</strong> Do not burn straw — incorporate instead.</li><li><strong>Additional:</strong> Consider TRIS insurance or SRP/TAS certificates.</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Standard credit process · Provide adaptation information.</p>`
+      },
+      med: {
+        name: 'MEDIUM risk zone',
+        risk: `<h4>Risk details – Medium zone</h4><ul><li>Some adaptation measures exist, but gaps remain.</li><li>May be affected by drought, flood, or rising costs.</li><li>Additional monitoring and support recommended.</li></ul>`,
+        mitigation: `<h4>What the farmer can do (easy → harder)</h4><ul><li><strong>Easy:</strong> Apply for TRIS (Tier 1/2) + NDS.</li><li><strong>Easy:</strong> Stop burning straw.</li><li><strong>Medium:</strong> Adopt AWD instead of continuous flooding.</li><li><strong>Medium:</strong> Use only registered chemicals + IPM.</li><li><strong>Harder:</strong> Apply Laser Land Leveling (LLL).</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Regular follow-up · Support adaptation measures.</p>`
+      },
+      high: {
+        name: 'HIGH risk zone',
+        risk: `<h4>Risk details – High zone</h4><ul><li>Few adaptation measures and/or high sector risk.</li><li>Elevated risk of significant income loss.</li><li>Active management required.</li></ul>`,
+        mitigation: `<h4>What the farmer must do (easy → harder)</h4><ul><li><strong>Easy (immediately):</strong> Complete TRIS + NDS before the season.</li><li><strong>Easy (immediately):</strong> Stop straw burning + use only registered chemicals.</li><li><strong>Medium:</strong> Switch to AWD or DSR.</li><li><strong>Medium:</strong> Apply SSNM + IPM.</li><li><strong>Harder:</strong> Improve water sources (storage, irrigation, solar).</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> CAP recommended · Quarterly follow-up.</p>`
+      },
+      vhigh: {
+        name: 'VERY HIGH risk zone',
+        risk: `<h4>Risk details – Very high zone</h4><ul><li>Almost no adaptation measures and/or very high sector risk.</li><li>Very high risk of severe income loss.</li><li>May affect bank asset quality if not managed.</li></ul>`,
+        mitigation: `<h4>What the farmer must do — measures before disbursement/renewal</h4><ul><li><strong>Easy (immediately):</strong> Complete TRIS + NDS before planting.</li><li><strong>Easy (immediately):</strong> Stop straw burning + use only legal chemicals.</li><li><strong>Medium:</strong> Switch to AWD or DSR next season.</li><li><strong>Medium:</strong> Reduce chemicals via SSNM + IPM.</li><li><strong>Harder:</strong> Improve water sources.</li><li><strong>Harder:</strong> Apply Laser Land Leveling (LLL).</li></ul><p style="margin-top:.5rem;font-size:.82rem;color:#555;"><strong>Bank:</strong> Mandatory CAP · Quarterly monitoring · Link loan conditions to measures.</p>`
+      }
+    }
+  };
+
+  const data = content[lang];
+  if (!data) return;
+
+  Object.keys(data).forEach(key => {
+    if (zoneContent[key]) {
+      zoneContent[key].name = data[key].name;
+      zoneContent[key].risk = data[key].risk;
+      zoneContent[key].mitigation = data[key].mitigation;
+      zoneContent[key].action = (ZONE_ACTION[lang] || {})[key] || null;
+    }
+  });
+}
+function updateRadarLabels(lang) {
+  const radarLabels = {
+    th: ['1.ที่ตั้ง', '2.น้ำ', '3.พลังงาน', '4.ห่วงโซ่', '5.ข้อมูล', '6.ประกัน', '7.GHG', '8.พลังงานหมุน', '9.ทรัพยากร', '10.ผลิตภัณฑ์', '11.มลพิษ', '12.ที่ดิน', '13.ชีวภาพ', '14.แรงงาน'],
+    en: ['1.Location', '2.Water', '3.Energy', '4.Supply', '5.Info', '6.Insurance', '7.GHG', '8.Renewable', '9.Resource', '10.Product', '11.Pollution', '12.Land', '13.Biodiversity', '14.Labor'],
+    de: ['1.Standort', '2.Wasser', '3.Energie', '4.Lieferkette', '5.Info', '6.Versicherung', '7.THG', '8.Erneuerbar', '9.Ressource', '10.Produkt', '11.Verschmutzung', '12.Land', '13.Biodiversität', '14.Arbeit']
+  };
+  if (typeof radarChart !== 'undefined' && radarChart && radarLabels[lang]) {
+    radarChart.data.labels = radarLabels[lang];
+    radarChart.update();
+  }
+}
+// (original translateIndicatorBodies replaced by the questionnaire version)
+
+// Call once on load
+// setLang('th'); // moved inside DOMContentLoaded
+// ========== END LANGUAGE ==========
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('assessDate').valueAsDate = new Date();
+  updateRadar(Array(14).fill(0));
+  buildMatrix(0, 0);
+  initSupabase();
+  try { setLang('th'); } catch(e) { console.error('Lang init error:', e); }
+  calculate();
+
+  // Reliable language buttons
+  document.querySelectorAll('.lang-switch button').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const lang = this.id.replace('btn-', '');
+      setLang(lang);
+    });
+  });
+
+  // Reliable bindings (works better than inline handlers in some mobile webviews)
+  const areaInput = document.getElementById('area');
+  if (areaInput) {
+    areaInput.addEventListener('input', updateHectare);
+    areaInput.addEventListener('change', updateHectare);
+    areaInput.addEventListener('keyup', updateHectare);
+  }
+  const agriSel = document.getElementById('agriType');
+  if (agriSel) {
+    agriSel.addEventListener('change', syncSectorFromAgri);
+  }
+
+  // iOS-friendly: event delegation for score options (click + touch)
+  document.querySelectorAll('.score-options').forEach(group => {
+    group.addEventListener('click', function(e) {
+      const opt = e.target.closest('.score-opt');
+      if (!opt) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const ind = parseInt(opt.closest('.indicator').id.replace('ind', ''), 10);
+      const val = parseFloat(opt.getAttribute('data-val'));
+      selectScore(ind, val, opt);
+    }, { passive: false });
+  });
+
+  // iOS-friendly: open/close indicators
+  document.querySelectorAll('.indicator-header').forEach(header => {
+    header.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const ind = header.parentElement;
+      if (ind && ind.id && ind.id.startsWith('ind')) {
+        ind.classList.toggle('open');
+      }
+    }, { passive: false });
+  });
+});
+</script>
+
+<div class="mobile-save-bar" id="mobileSaveBar">
+  <button class="btn-primary" style="background:#2e7d32;" onclick="exportExcel()">Excel</button>
+  <button class="btn-primary" id="mbPng" style="background:#1565c0;" onclick="exportPNG()">บันทึก PNG</button>
+  <button class="btn-print" id="mbPrint" onclick="window.print()">พิมพ์</button>
+</div>
+
+</body>
+</html>
